@@ -158,6 +158,7 @@ init_mgen_status <- function(dat) {
   dat <- set_attr(dat, "curr_tx", rep(NA, num))
   dat <- set_attr(dat, "tx_end_day", rep(NA, num))
   dat <- set_attr(dat, "tx_success", rep(NA, num))
+  dat <- set_attr(dat, "tx_return_day", rep(NA, num))
 
   # Optional, save dat object for testing
   saveout <- get_control(dat, "save_dat", override.null.error = TRUE)

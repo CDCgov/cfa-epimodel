@@ -48,6 +48,7 @@ mod_recovery_mgen <- function(dat, at) {
   curr_tx <- get_attr(dat, "curr_tx")
   tx_end_day <- get_attr(dat, "tx_end_day")
   tx_success <- get_attr(dat, "tx_success")
+  tx_return_day <- get_attr(dat, "tx_return_day")
 
   # Setup initial vectors
   n_recov <- n_recov_m <- n_recov_f <- 0
@@ -77,6 +78,7 @@ mod_recovery_mgen <- function(dat, at) {
     curr_tx[ids_recov] <- NA
     tx_end_day[ids_recov] <- NA
     tx_success[ids_recov] <- NA
+    tx_return_day[ids_recov] <- NA
   }
 
   # Update attrs
@@ -90,6 +92,7 @@ mod_recovery_mgen <- function(dat, at) {
   dat <- set_attr(dat, "curr_tx", curr_tx)
   dat <- set_attr(dat, "tx_end_day", tx_end_day)
   dat <- set_attr(dat, "tx_success", tx_success)
+  dat <- set_attr(dat, "tx_return_day", tx_return_day)
 
   # Update epi
   flow_name <- paste0("i", rec_state, "_flow")
