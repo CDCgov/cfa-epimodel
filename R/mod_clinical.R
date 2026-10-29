@@ -19,7 +19,6 @@ mod_clinical_mgen <- function(dat, at) {
   sympt <- get_attr(dat, "sympt") # symptom status (1 = symptomatic, 0 = asymptomatic)
   amr_m <- get_attr(dat, "amr_m") # macrolide resistance status, where 0 = susceptible and 1 = resistant
   amr_q <- get_attr(dat, "amr_q") # quinolone resistance status, where 0 = susceptible and 1 = resistant
-  seek_tx_day <- get_attr(dat, "seek_tx_day")
   curr_tx <- get_attr(dat, "curr_tx") # current treatment status (NA = no treatment, 1 = doxycycline, 2 = moxifloxacin, 3 = azithromycin, 4 = other)
   tx_end_day <- get_attr(dat, "tx_end_day") # day of treatment evaluation (NA if not treated)
   tx_success <- get_attr(dat, "tx_success") # treatment success status (NA = not treated, 1 = successful & will recover this time step)
@@ -45,8 +44,8 @@ mod_clinical_mgen <- function(dat, at) {
   n_tx_moxi_f <- 0 # n infected who begin treatment with moxifloxacin, female
   n_tx_az_m <- 0 # n infected who begin treatment with azithromycin, male
   n_tx_az_f <- 0 # n infected who begin treatment with azithromycin, female
-  n_tx_other_m <- 0 # n infected who begin treatment with other, male
-  n_tx_other_f <- 0 # n infected who begin treatment with other, female
+  n_tx_lastline_m <- 0 # n infected who begin treatment with last line therapy, male
+  n_tx_lastline_f <- 0 # n infected who begin treatment with last line therapy, female
 
   if (scenario == 1) {
     # Scenario 1: Baseline scenario with standard treatment
@@ -57,13 +56,7 @@ mod_clinical_mgen <- function(dat, at) {
     # Assume that GC/CT test usually administered w/ concurrent doxy tx is negative
     # If doxy fails to treat MG, proceed to moxifloxacin
     # Infections either clear or persist w/ AMR after moxifloxacin treatment
-    # Men and women experience same clinical flow
-    p_doxy_success <- get_param(dat, "p_doxy_success")
-    p_doxy_failure <- 1 - p_doxy_success
-    p_moxi_success <- get_param(dat, "p_moxi_success")
-    p_moxi_failure <- 1 - p_moxi_success
-    p_thirdline_success <- get_param(dat, "p_thirdline_success")
-    p_thirdline_failure <- 1 - p_thirdline_success
+    # Men and women experience same clinical flows
 
     # Step 1: New Patients Seek Care and Get Treated with Doxycycline ---------
     ## Get ids of symptomatic infected individuals eligible for
@@ -73,7 +66,7 @@ mod_clinical_mgen <- function(dat, at) {
         sympt == 1 &
         status == "i" &
         is.na(curr_tx) &
-        seek_tx_day == at
+        tx_return_day == at
     )
 
     ## Update treatment status and day of treatment evaluation for those treated with doxycycline
@@ -99,21 +92,8 @@ mod_clinical_mgen <- function(dat, at) {
         curr_tx == 1 &
         tx_end_day == at
     )
-    ids_doxy_failure <- get_successful_ids_binom(ids_doxy_eval, p_doxy_failure)
-    ids_doxy_success <- setdiff(ids_doxy_eval, ids_doxy_failure)
 
-    ## Flag outcome of doxycycline treatment
-    dat <- flag_ids_for_recovery(dat, at, ids_doxy_success)
-    dat <- flag_ids_for_treatment_failure(dat, at, ids_doxy_failure)
-
-    ## Calculate return day for those who failed doxycycline treatment
-    dat <- set_event_time_rnorm(
-      dat,
-      at,
-      ids_doxy_failure,
-      "tx_return_day",
-      mean_days_to_clinic_visit
-    )
+    dat <- assess_treatment_outcomes(dat, at, ids_doxy_eval, "doxy")
 
     # Step 3 - Moxifloxacin Treatment for Doxycycline Failures ---------
     ## Get ids of those with doxycycline failure returning to clinic
@@ -140,7 +120,7 @@ mod_clinical_mgen <- function(dat, at) {
     n_tx_moxi_m <- length(ids_moxi_elig_m)
     n_tx_moxi_f <- length(ids_moxi_elig_f)
 
-    # Step 4 - Sucess/Failure of Moxifloxacin Treatment -----------------------------
+    # Step 4 - Success/Failure of Moxifloxacin Treatment -----------------------------
     ## Get ids of those treated with moxifloxacin who finish tx course today
     ids_moxi_eval <- which(
       active == 1 &
@@ -150,27 +130,42 @@ mod_clinical_mgen <- function(dat, at) {
         tx_end_day == at
     )
 
-    ids_moxi_failure <- get_successful_ids_binom(ids_moxi_eval, p_moxi_failure)
-    ids_moxi_success <- setdiff(ids_moxi_eval, ids_moxi_failure)
+    dat <- assess_treatment_outcomes(dat, at, ids_moxi_eval, "moxi")
 
-    ## Flag outcome of moxifloxacin treatment
-    dat <- flag_ids_for_recovery(dat, at, ids_moxi_success)
-    dat <- flag_ids_for_treatment_failure(dat, at, ids_moxi_failure)
-
-    ## Calculate return day for those who failed moxifloxacin treatment
-    dat <- set_event_time_rnorm(
+    # Step 5 - Last Line Treatment for Moxifloxacin Failures ---------
+    ##get ids of those with moxifloxacin failure returning to clinic
+    ids_lastline_elig <- which(
+      active == 1 &
+        sympt == 1 &
+        status == "i" &
+        curr_tx == 2 & # moxi is current treatment
+        tx_success == 0 & # failed moxi
+        tx_return_day == at # only consider those who are due to return today
+    )
+    ## update treatment status and day of treatment evaluation for those treated with last line therapy
+    dat <- update_attrs_for_new_treatment(
       dat,
       at,
-      ids_moxi_failure,
-      "tx_return_day",
-      mean_days_to_clinic_visit
+      ids_lastline_elig,
+      "lastline"
     )
 
-    ## Update quinolone AMR status for those with moxifloxacin failure
-    dat <- update_amr_status(dat, at, ids_moxi_failure, "amr_q")
+    ## Update tracker for individuals who begin last line treatment
+    ids_lastline_elig_m <- ids_lastline_elig[female[ids_lastline_elig] == 0]
+    ids_lastline_elig_f <- ids_lastline_elig[female[ids_lastline_elig] == 1]
+    n_tx_lastline_m <- length(ids_lastline_elig_m)
+    n_tx_lastline_f <- length(ids_lastline_elig_f)
 
-    # STEP 5 THIRD LINE TREATMENT, THEN LOSS TO FOLLOW UP IF THIRD LINE FAILS -----------------------------
-    # STOPPED HERE
+    # Step 6 - Success/Failure of Last Line Treatment, Then Loss to Follow Up if Last Line Fails -----------------------------
+    ids_lastline_eval <- which(
+      active == 1 &
+        status == "i" &
+        sympt == 1 &
+        curr_tx == 4 &
+        tx_end_day == at
+    )
+
+    dat <- assess_treatment_outcomes(dat, at, ids_lastline_eval, "lastline")
   }
 
   if (scenario == 2) {
@@ -207,16 +202,8 @@ mod_clinical_mgen <- function(dat, at) {
   dat <- set_epi(dat, "n_tx_moxi_f", at, n_tx_moxi_f)
   dat <- set_epi(dat, "n_tx_az_m", at, n_tx_az_m)
   dat <- set_epi(dat, "n_tx_az_f", at, n_tx_az_f)
-
-  # Update Attributes
-  dat <- set_attr(dat, "curr_tx", curr_tx)
-  dat <- set_attr(dat, "tx_end_day", tx_end_day)
-  dat <- set_attr(dat, "status", status)
-  dat <- set_attr(dat, "inf_time", inf_time)
-  dat <- set_attr(dat, "rec_time", rec_time)
-  dat <- set_attr(dat, "sympt", sympt)
-  dat <- set_attr(dat, "amr_q", amr_q)
-  dat <- set_attr(dat, "amr_m", amr_m)
+  dat <- set_epi(dat, "n_tx_lastline_m", at, n_tx_lastline_m)
+  dat <- set_epi(dat, "n_tx_lastline_f", at, n_tx_lastline_f)
 
   # Return dat object
   dat
@@ -246,11 +233,11 @@ set_event_time_rnorm <- function(
   param2 = NULL
 ) {
   if (length(ids) > 0) {
-    event_times_from_now <- nnorm(
+    event_times_from_now <- round(rnorm(
       length(ids),
       mean = param1,
       sd = ifelse(is.null(param2), 1, param2)
-    ) # assuming a standard deviation of 1 day for return times unless otherwise specified
+    )) # assuming a standard deviation of 1 day for return times unless otherwise specified
     event_attr <- get_attr(dat, event_name)
     event_attr[ids] <- at + event_times_from_now
     dat <- set_attr(dat, event_name, event_attr)
@@ -351,7 +338,7 @@ update_attrs_for_new_treatment <- function(
       "doxy" = 1,
       "moxi" = 2,
       "az" = 3,
-      "other" = 4
+      "lastline" = 4
     )
 
     curr_tx[ids] <- treatment
@@ -366,5 +353,59 @@ update_attrs_for_new_treatment <- function(
   }
 
   # Return
+  dat
+}
+
+assess_treatment_outcomes <- function(
+  dat,
+  at,
+  ids,
+  which_tx,
+  acceptable_tx_values = c("doxy", "moxi", "az", "lastline")
+) {
+  if (!(which_tx %in% acceptable_tx_values)) {
+    stop("Invalid treatment type specified during treatment assessment.")
+  }
+
+  if (length(ids) > 0) {
+    # get relevant parameters for the specified treatments
+    tx_success_prob <- get_param(dat, paste0("p_", which_tx, "_success"))
+    mean_days_to_clinic_visit <- get_param(dat, "mean_days_to_clinic_visit")
+
+    # Determine which individuals succeed or fail the current treatment
+    ids_tx_success <- get_successful_ids_binom(ids, tx_success_prob)
+    ids_tx_failure <- setdiff(ids, ids_tx_success)
+
+    # Flag treatment outcomes for successful and failed treatments
+    dat <- flag_ids_for_recovery(dat, at, ids_tx_success)
+    dat <- flag_ids_for_treatment_failure(dat, at, ids_tx_failure)
+
+    # Update AMR status for those with treatment failure if applicable
+    if (which_tx == "moxi" && length(ids_tx_failure) > 0) {
+      dat <- update_amr_status(dat, at, ids_tx_failure, "amr_q")
+    } else if (which_tx == "az" && length(ids_tx_failure) > 0) {
+      dat <- update_amr_status(dat, at, ids_tx_failure, "amr_m")
+    }
+
+    # Calculate return day for those who failed the current treatment
+    # (those who fail the lastline treatment are considered loss-to-follow-up and not given a return date)
+    if (length(ids_tx_failure) > 0) {
+      if (which_tx == "lastline") {
+        # Those who fail the lastline treatment are considered loss-to-follow-up and not given a return date
+        tx_return_day <- get_attr(dat, "tx_return_day")
+        tx_return_day[ids_tx_failure] <- NA
+        dat <- set_attr(dat, "tx_return_day", tx_return_day)
+      } else if (which_tx != "lastline") {
+        dat <- set_event_time_rnorm(
+          dat,
+          at,
+          ids_tx_failure,
+          "tx_return_day",
+          mean_days_to_clinic_visit
+        )
+      }
+    }
+  }
+  # Return dat object
   dat
 }

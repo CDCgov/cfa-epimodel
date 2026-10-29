@@ -23,14 +23,14 @@ mod_infection_mgen <- function(dat, at) {
   female <- get_attr(dat, "female")
   age_group <- get_attr(dat, "age_group")
 
-  inf_prob_mtf <- get_param(dat, "inf_prob_mtf")
-  inf_prob_ftm <- get_param(dat, "inf_prob_ftm")
-  sympt_inf_modifier <- get_param(dat, "sympt_inf_modifier")
+  inf_prob_mtf <- get_param(dat, "inf.prob.mtf")
+  inf_prob_ftm <- get_param(dat, "inf.prob.ftm")
+  sympt_inf_modifier <- get_param(dat, "sympt.inf.modifier")
   act_rate_vec <- get_param(dat, "act_rate_vec")
   cond_prob_vec <- get_param(dat, "cond_prob_vec")
   cond_eff <- get_param(dat, "cond_eff")
-  sympt_prob_m <- get_param(dat, "sympt_prob_m")
-  sympt_prob_f <- get_param(dat, "sympt_prob_f")
+  sympt_prob_m <- get_param(dat, "sympt.prob.m")
+  sympt_prob_f <- get_param(dat, "sympt.prob.f")
 
   # Parameter Checks -------------------------------------------------------
   inf_probs <- c(
@@ -228,13 +228,15 @@ set_infection_attrs_mgen <- function(dat, at, ids_new_e) {
   inf_time <- get_attr(dat, "inf_time")
   ei_time <- get_attr(dat, "ei_time")
   rec_time <- get_attr(dat, "rec_time")
+  tx_return_day <- get_attr(dat, "tx_return_day")
 
   # Get parameters
-  sympt_prob_m <- get_param(dat, "sympt_prob_m")
-  sympt_prob_f <- get_param(dat, "sympt_prob_f")
+  sympt_prob_m <- get_param(dat, "sympt.prob.m")
+  sympt_prob_f <- get_param(dat, "sympt.prob.f")
   mean_incubation_period <- get_param(dat, "mean_incubation_period")
   mean_inf_dur_m <- get_param(dat, "mean_infection_duration_m")
   mean_inf_dur_f <- get_param(dat, "mean_infection_duration_f")
+  mean_days_to_clinic_visit <- get_param(dat, "mean_days_to_clinic_visit")
 
   n_new_e <- length(ids_new_e)
 
@@ -270,15 +272,25 @@ set_infection_attrs_mgen <- function(dat, at, ids_new_e) {
     ceiling(rnorm(n_new_e, mean = mean_inf_dur_m, sd = mean_inf_dur_m / 2))
   )
 
+  ## Calculate tx_return_day for symptomatic individuals
+  n_days_to_clinic_after_symptoms <- ceiling(rnorm(
+    length(sympt_ids),
+    mean = mean_days_to_clinic_visit,
+    sd = mean_days_to_clinic_visit / 2
+  ))
+
   ## Update sympt, ei_time, and rec_time attributes
   sympt[sympt_ids] <- 1
   sympt[asympt_ids] <- 0
   ei_time[ids_new_e] <- at + incubation_period
   rec_time[ids_new_e] <- at + inf_dur_vec
+  tx_return_day[sympt_ids] <- ei_time[sympt_ids] +
+    n_days_to_clinic_after_symptoms
 
   dat <- set_attr(dat, "ei_time", ei_time)
   dat <- set_attr(dat, "sympt", sympt)
   dat <- set_attr(dat, "rec_time", rec_time)
+  dat <- set_attr(dat, "tx_return_day", tx_return_day)
 
   # Return dat
   dat

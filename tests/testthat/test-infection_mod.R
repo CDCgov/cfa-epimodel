@@ -11,20 +11,21 @@ ngrps <- length(unique(ag))
 ## Set up reused parameters
 single_rate_params <- rate_per_group_params <-
   rate_length_long_params <- rate_length_short_params <- list(
-    inf_prob_mtf = 1,
-    inf_prob_ftm = 1,
+    inf.prob.mtf = 1,
+    inf.prob.ftm = 1,
     cond_prob_vec = 0,
     cond_eff = 0,
-    sympt_prob_m = 0.4,
-    sympt_prob_f = 0.6,
-    sympt_inf_modifier = 1,
-    mean_incubation_period = 7, # PLACEHOLDER
-    mean_infection_duration_m = 150, # PLACEHOLDER
-    mean_infection_duration_f = 300 # PLACEHOLDER
+    sympt.prob.m = 0.4,
+    sympt.prob.f = 0.6,
+    sympt.inf.modifier = 1,
+    mean_incubation_period = 7,
+    mean_infection_duration_m = 150,
+    mean_infection_duration_f = 300,
+    mean_days_to_clinic_visit = 3
   )
 
 ## Initial Conditions
-inits <- EpiModel::init.net(i.num = 50)
+inits <- EpiModel::init.net(i.num = 50, init_by_age_group_race = FALSE)
 
 ## Control Settings & Modules
 controls <- EpiModel::control.net(
@@ -112,24 +113,25 @@ only_mtf_params <- only_ftm_params <- list(
   cond_prob_vec = 0,
   cond_eff = 0,
   act_rate_vec = 2,
-  sympt_prob_m = 0.4,
-  sympt_prob_f = 0.6,
-  sympt_inf_modifier = 1,
-  mean_incubation_period = 7, # PLACEHOLDER
-  mean_infection_duration_m = 150, # PLACEHOLDER
-  mean_infection_duration_f = 300 # PLACEHOLDER
+  sympt.prob.m = 0.4,
+  sympt.prob.f = 0.6,
+  sympt.inf.modifier = 1,
+  mean_incubation_period = 7,
+  mean_infection_duration_m = 150,
+  mean_infection_duration_f = 300,
+  mean_days_to_clinic_visit = 3
 )
 
-only_mtf_params$inf_prob_mtf <- 1
-only_mtf_params$inf_prob_ftm <- 0
+only_mtf_params$inf.prob.mtf <- 1
+only_mtf_params$inf.prob.ftm <- 0
 params_only_mtf <- do.call(EpiModel::param.net, only_mtf_params)
 
-only_ftm_params$inf_prob_mtf <- 0
-only_ftm_params$inf_prob_ftm <- 1
+only_ftm_params$inf.prob.mtf <- 0
+only_ftm_params$inf.prob.ftm <- 1
 params_only_ftm <- do.call(EpiModel::param.net, only_ftm_params)
 
 ## Initial Conditions
-inits <- EpiModel::init.net(i.num = 50)
+inits <- EpiModel::init.net(i.num = 50, init_by_age_group_race = FALSE)
 
 ## Control Settings & Modules
 controls <- EpiModel::control.net(
@@ -181,19 +183,20 @@ test_that("mod_infection_mgenworks with directional infection probabilities", {
 condom_no_trans_params <- condom_no_eff_params <-
   condom_no_cond_params <- condom_invalid_params <-
     condom_invalid_length_params <- list(
-      inf_prob_mtf = 1,
-      inf_prob_ftm = 1,
+      inf.prob.mtf = 1,
+      inf.prob.ftm = 1,
       act_rate_vec = 2,
-      sympt_prob_m = 0.4,
-      sympt_prob_f = 0.6,
-      sympt_inf_modifier = 1,
-      mean_incubation_period = 7, # PLACEHOLDER
-      mean_infection_duration_m = 150, # PLACEHOLDER
-      mean_infection_duration_f = 300 # PLACEHOLDER
+      sympt.prob.m = 0.4,
+      sympt.prob.f = 0.6,
+      sympt.inf.modifier = 1,
+      mean_incubation_period = 7,
+      mean_infection_duration_m = 150,
+      mean_infection_duration_f = 300,
+      mean_days_to_clinic_visit = 3
     )
 
 ## Initial Conditions
-inits <- EpiModel::init.net(i.num = 50)
+inits <- EpiModel::init.net(i.num = 50, init_by_age_group_race = FALSE)
 
 ## Control Settings & Modules
 controls <- EpiModel::control.net(
@@ -300,20 +303,21 @@ test_that("invalid parameter values throw errors", {
 
 ## Static parameters
 sympt_mod_invalid_params <- sympt_mod_invalid_params2 <- list(
-  inf_prob_mtf = 1,
-  inf_prob_ftm = 1,
+  inf.prob.mtf = 1,
+  inf.prob.ftm = 1,
   act_rate_vec = 2,
   cond_prob_vec = 0,
   cond_eff = 0,
-  sympt_prob_m = 0.4,
-  sympt_prob_f = 0.6,
-  mean_incubation_period = 7, # PLACEHOLDER
-  mean_infection_duration_m = 150, # PLACEHOLDER
-  mean_infection_duration_f = 300 # PLACEHOLDER
+  sympt.prob.m = 0.4,
+  sympt.prob.f = 0.6,
+  mean_incubation_period = 7,
+  mean_infection_duration_m = 150,
+  mean_infection_duration_f = 300,
+  mean_days_to_clinic_visit = 3
 )
 
 ## Initial Conditions
-inits <- EpiModel::init.net(i.num = 50)
+inits <- EpiModel::init.net(i.num = 50, init_by_age_group_race = FALSE)
 
 ## Control Settings & Modules
 controls <- EpiModel::control.net(
@@ -327,7 +331,7 @@ controls <- EpiModel::control.net(
 )
 
 test_that("symptomatic infection modifier throws error when too large", {
-  sympt_mod_invalid_params$sympt_inf_modifier <- 5
+  sympt_mod_invalid_params$sympt.inf.modifier <- 5
   params_sympt_mod_invalid <- do.call(
     EpiModel::param.net,
     sympt_mod_invalid_params
@@ -341,12 +345,12 @@ test_that("symptomatic infection modifier throws error when too large", {
       controls
     )),
     regexp = "Infection probabilities during symptomatic infection will exceed 1.
-    Adjust inf_prob_mtf, inf_prob_ftm, or sympt_inf_modifier parameters."
+    Adjust inf.prob.mtf, inf.prob.ftm, or sympt.inf.modifier parameters."
   )
 })
 
 test_that("symptomatic infection modifier throws error when < 1", {
-  sympt_mod_invalid_params2$sympt_inf_modifier <- 0.5
+  sympt_mod_invalid_params2$sympt.inf.modifier <- 0.5
   params_sympt_mod_invalid2 <- do.call(
     EpiModel::param.net,
     sympt_mod_invalid_params2
@@ -359,6 +363,6 @@ test_that("symptomatic infection modifier throws error when < 1", {
       inits,
       controls
     )),
-    regexp = "sympt_inf_modifier parameter must be >= 1."
+    regexp = "sympt.inf.modifier parameter must be >= 1."
   )
 })

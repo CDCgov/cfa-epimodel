@@ -97,23 +97,62 @@ mod_initialize_mgen <- function(x, param, init, control, s) {
 #' @importFrom EpiModel get_attr set_attr set_epi get_param get_control get_init
 #' @export
 init_mgen_status <- function(dat) {
+  init_by_age_group_race <- get_init(dat, "init_by_age_group_race")
   num <- sum(get_attr(dat, "active") == 1)
   female <- get_attr(dat, "female")
+  age <- floor(get_attr(dat, "age"))
+  race <- get_attr(dat, "race")
 
-  i_num <- get_init(dat, "i.num", override.null.error = TRUE)
+  # Distribution of initial infections by demographic groups
+  i_num <- 0
+  vec_infs <- c()
+
+  if (init_by_age_group_race) {
+    race_groups <- get_param(dat, 'entry_race_values')
+    age_group <- dplyr::case_when(
+      age >= 14 & age <= 19 ~ "1419", # no 14s in this model but included for consistency with data
+      age >= 20 & age <= 29 ~ "2029",
+      age >= 30 & age <= 39 ~ "3039",
+      age >= 40 & age <= 49 ~ "4049",
+      TRUE ~ NA_character_
+    )
+    for (f in unique(female)) {
+      for (a in unique(age_group)) {
+        for (r in unique(race_groups)) {
+          vec_ids <- which(female == f & age_group == a & race == r)
+          n_ids <- length(vec_ids)
+          if (n_ids > 0) {
+            # Determine the number of initial infections for this demographic group
+            prev <- get_param(dat, paste0("prev_", f, "_", a, "_", r))
+            n_inf <- ceiling(n_ids * prev)
+            vec_infs <- c(vec_infs, sample(vec_ids, n_inf, replace = FALSE))
+            i_num <- length(vec_infs)
+          }
+        }
+      }
+    }
+  } else {
+    i_num <- get_init(dat, "i.num")
+    vec_infs <- sample(
+      which(get_attr(dat, "active") == 1),
+      i_num,
+      replace = FALSE
+    )
+    i_num <- length(vec_infs)
+  }
 
   # Defaults
   status <- rep("s", num)
   inf_time <- sympt <- rec_time <- ei_time <- rep(NA, num)
 
-  # Get initial infs
-  ids_inf <- sample(num, i_num)
+  # Assign initial infections based on above sampling
+  ids_inf <- vec_infs
   status[ids_inf] <- "i"
   inf_time[ids_inf] <- 1
 
   ## symptomatic status
-  sympt_prob_f <- get_param(dat, "sympt_prob_f")
-  sympt_prob_m <- get_param(dat, "sympt_prob_m")
+  sympt_prob_f <- get_param(dat, "sympt.prob.f")
+  sympt_prob_m <- get_param(dat, "sympt.prob.m")
 
   sympt_prob_vec <- ifelse(
     female[ids_inf] == 1,
@@ -125,16 +164,9 @@ init_mgen_status <- function(dat) {
   sympt[ids_sympt] <- 1
   sympt[ids_asympt] <- 0
 
-  # Calculate incubation period and infection duration for newly infected nodes
-  #mean_incubation_period <- get_param(dat, "mean_incubation_period")
+  # Calculate infection duration for newly infected nodes
   mean_inf_dur_m <- get_param(dat, "mean_infection_duration_m")
   mean_inf_dur_f <- get_param(dat, "mean_infection_duration_f")
-
-  #incubation_period <- ceiling(rnorm(
-  #  i_num,
-  #  mean = mean_incubation_period,
-  #  sd = mean_incubation_period / 2
-  #))
 
   inf_dur_vec <- ifelse(
     female[ids_inf] == 1,
@@ -142,7 +174,6 @@ init_mgen_status <- function(dat) {
     ceiling(rnorm(i_num, mean = mean_inf_dur_m, sd = mean_inf_dur_m / 2))
   )
 
-  #ei_time[ids_inf] <- incubation_period
   rec_time[ids_inf] <- inf_dur_vec
 
   # Set attrs

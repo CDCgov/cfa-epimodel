@@ -20,22 +20,6 @@ test_that("Initial nw generation sets attributes correctly", {
     expect_equal(sum(is.na(vec)), 0)
   }
 
-  ## expect warning that deg_casual not getting set as
-  ## attribute if no casual params in yaml
-  generate_init_network(x, seed = 123, assign_deg_casual = TRUE) |>
-    expect_warning()
-
-  ## test that nw gets created and doesn't contain deg_casual attribute
-  attrs <- suppressWarnings(generate_init_network(
-    x,
-    seed = 123,
-    assign_deg_casual = TRUE
-  )) |>
-    expect_s3_class("network") |>
-    network::list.vertex.attributes()
-
-  expect_false("deg_casual" %in% attrs)
-
   # Test bad parameter inputs
   x$pop$size <- "string"
   expect_error(generate_init_network(x, seed = 123))

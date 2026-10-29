@@ -4,12 +4,7 @@
 \alias{generate_init_network}
 \title{Generate Starting Network for ERGM Estimation}
 \usage{
-generate_init_network(
-  params,
-  seed = NULL,
-  assign_deg_casual = FALSE,
-  assign_deg_main = FALSE
-)
+generate_init_network(params, seed = NULL)
 }
 \arguments{
 \item{params}{a list of parameters with a sublist called "pop"
@@ -17,17 +12,6 @@ with the size of the network
 and the named attributes and their distribution in the population}
 
 \item{seed}{optional, maintains distribution of nodal attributes}
-
-\item{assign_deg_casual}{default = FALSE, if TRUE, uses additional
-parameters information in "params" to set
-a plausible casual degree for each node
-(can help fit main partnership network when cross-network terms present)}
-
-\item{assign_deg_main}{default = FALSE, if TRUE, uses additional
-parameters information in "params" to set
-a plausible main degree for each node
-(can help fit casual partnership network when cross-network terms present)
-when casual network fit first in workflow)}
 }
 \value{
 an object of class network

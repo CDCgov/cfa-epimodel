@@ -4,7 +4,7 @@
 \alias{plot_final_degrees}
 \title{Plot Final Degrees for Main and Casual Networks}
 \usage{
-plot_final_degrees(input, network, yaml_params_loc)
+plot_final_degrees(input, network, path)
 }
 \arguments{
 \item{input}{A simulation object of class \code{EpiModel::netsim} or
@@ -13,7 +13,7 @@ plot_final_degrees(input, network, yaml_params_loc)
 \item{network}{A character string specifying the network type, either
 "main" or "casual".}
 
-\item{yaml_params_loc}{Path to the YAML file containing target degrees.}
+\item{path}{Path to the CSV file containing target degrees.}
 }
 \value{
 A ggplot object showing the final degrees for the specified

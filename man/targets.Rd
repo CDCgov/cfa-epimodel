@@ -25,7 +25,7 @@ calc_concurrent(params, rel, num)
 
 calc_cross_network(params, rel, edges)
 
-calc_nodecov_age(params, rel, attr_name, edges, attr_squared = FALSE)
+calc_nodecov_age(params, rel, attr_name, edges)
 
 check_targets(edges, final_targets, count_type, threshold = 0.01)
 
@@ -54,9 +54,6 @@ Currently can only be in the form:
 \item{edges}{output from calc_edges()}
 
 \item{num}{the number of nodes in the network (population size)}
-
-\item{attr_squared}{for nodecov target calculation,
-should squared version of attribute be calculated? (usually, age)}
 
 \item{final_targets}{vector, final ergm term targets
 to be checked before output}

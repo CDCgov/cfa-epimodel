@@ -14,6 +14,7 @@ mod_ei_mgen <- function(dat, at) {
   female <- get_attr(dat, "female")
   status <- get_attr(dat, "status")
   ei_time <- get_attr(dat, "ei_time")
+  tx_return_day <- get_attr(dat, "tx_return_day")
 
   # Initialize epi trackers
   tot_ei <- n_ei_m <- n_ei_f <- 0

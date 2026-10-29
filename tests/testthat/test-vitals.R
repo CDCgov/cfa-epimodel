@@ -16,8 +16,8 @@ params <- EpiModel::param.net(
   entry_race_values = c("A", "B"),
   entry_race_probs = c(0.6, 0.4),
   arrivalType = "departures",
-  sympt_prob_m = 0.4,
-  sympt_prob_f = 0.6,
+  sympt.prob.m = 0.4,
+  sympt.prob.f = 0.6,
   age_group_splits = c(19, 25, 30, 35, 40, 45), # for better network dynamics, youngest age group = 15-18
   age_group_splits_epi = c(20, 25, 30, 35, 40, 45) # for epi outcomes, use standard 5-year age groups
 )

@@ -22,30 +22,22 @@
 #' @export
 #'
 resimnet_updates_sti <- function(dat, at, network) {
-  if (network == 0L) {
-    dat <- set_attr(
-      dat,
-      "deg_casual",
-      get_degree(dat$run$el[[2]])
-    )
-  } else if (network == 1L) {
-    dat <- set_attr(
-      dat,
-      "deg_main",
-      get_degree(dat$run$el[[1]])
-    )
-  } else if (network == 2L) {
-    dat <- set_attr(
-      dat,
-      "deg_casual",
-      get_degree(dat$run$el[[2]])
-    )
-    dat <- set_attr(
-      dat,
-      "deg_tot",
-      get_attr(dat, "deg_main") +
-        get_degree(dat$run$el[[2]])
-    )
+  if (network > 0L) {
+    if (get_control(dat, "tergmLite")) {
+      net_type <- switch(
+        as.character(network),
+        "1" = "main",
+        "2" = "casual",
+        "3" = "inst"
+      )
+      dat <- set_attr(
+        dat,
+        paste0("deg_", net_type),
+        get_degree(dat$run$el[[network]])
+      )
+    } else {
+      stop("tergmLite must be enabled for network updates.")
+    }
   }
   dat
 }

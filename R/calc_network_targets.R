@@ -8,17 +8,9 @@
 #' with the size of the network
 #' and the named attributes and their distribution in the population
 #' @param seed optional, maintains distribution of nodal attributes
-#' @param assign_deg_casual default = FALSE, if TRUE, uses additional
-#' parameters information in "params" to set
-#' a plausible casual degree for each node
-#' (can help fit main partnership network when cross-network terms present)
-#' @param assign_deg_main default = FALSE, if TRUE, uses additional
-#' parameters information in "params" to set
-#' a plausible main degree for each node
-#' (can help fit casual partnership network when cross-network terms present)
-#' when casual network fit first in workflow)
 #' @importFrom rlang .data
 #' @importFrom stats rbinom rpois
+#' @importFrom EpiModel apportion_lr
 #' @return an object of class network
 #'
 #' @export
@@ -26,9 +18,7 @@
 
 generate_init_network <- function(
   params,
-  seed = NULL,
-  assign_deg_casual = FALSE,
-  assign_deg_main = FALSE
+  seed = NULL
 ) {
   if (is.null(seed)) {
     warning("No seed specified")
@@ -54,30 +44,22 @@ generate_init_network <- function(
   if (sum(params$pop$female$dist) != 1) {
     stop("Distribution of sex attribute must sum to 1")
   }
-  female <- rep(params$pop$female$levels, params$pop$female$dist * num)
+  female <- rep(params$pop$female$levels, num / length(params$pop$female$dist))
   attr_values$female <- female
-
-  ### race variable
-  race <- sample(EpiModel::apportion_lr(
-    num,
-    params$pop$race$levels,
-    params$pop$race$dist
-  ))
-
-  attr_values$race <- race
 
   ### age variables
   # assign age
   age <- rep(NA, num)
 
-  ages <- seq(
-    from = params$pop$age$min,
-    to = params$pop$age$max + 0.99,
-    by = 1 / 365
+  # assign age
+  age_seq <- params$pop$age$min:params$pop$age$max
+  age <- apportion_lr(
+    num,
+    as.character(age_seq),
+    c(params$pop$age$dist[1:34], 1 - sum(params$pop$age$dist[1:34]))
   )
 
-  # assign age
-  age <- sample(ages, num, replace = TRUE)
+  age <- as.numeric(age)
 
   attr_values$age <- age
   attr_values$agesq <- age^2
@@ -91,55 +73,30 @@ generate_init_network <- function(
     age < 19 ~ 1
   )
 
-  # Assign additional degree flags (optional)
-
-  # re-create prediction pop table
-  pop <- tibble(
-    age = params$prediction_pop$age,
-    age_group = params$prediction_pop$age_group,
-    race = params$prediction_pop$race
-  )
-
-  if (isTRUE(assign_deg_casual) && !is.null(params$casual)) {
-    pop$casual <- params$casual$nodefactor
-
-    cas_probs <- attr_values |>
-      bind_cols() |>
-      mutate(age = floor(age)) |>
-      left_join(pop, by = c("age", "race")) |>
-      pull(.data$casual)
-
-    deg_casual <- rbinom(num, 1, cas_probs)
-
-    attr_values$deg_casual <- deg_casual
-  }
-  if (isTRUE(assign_deg_main) && !is.null(params$main)) {
-    pop$main <- params$main$nodefactor
-
-    main_probs <- attr_values |>
-      bind_cols() |>
-      mutate(age = floor(age)) |>
-      left_join(pop, by = c("age", "race")) |>
-      pull(main)
-
-    deg_main <- rbinom(num, 1, main_probs)
-    attr_values$deg_main <- deg_main
-  }
-  if (isTRUE(assign_deg_casual) && is.null(params$casual)) {
-    warning(
-      "assign_deg_casual = TRUE, but there are no casual parameters in yaml.
-      Not setting deg_casual in network attributes."
+  ### race variable
+  n_age <- as.numeric(table(age))
+  race <- NULL
+  for (i in seq_along(age_seq)) {
+    this_race <- apportion_lr(
+      n_age[i],
+      params$pop$race$levels,
+      params$pop$race$dist
     )
+    race <- c(race, this_race)
   }
-  if (isTRUE(assign_deg_main) && is.null(params$main)) {
-    warning(
-      "assign_deg_main = TRUE, but there are no main parameters in yaml.
-      Not setting deg_main in network attributes."
-    )
-  }
+
+  attr_values$race <- race
+
+  # shuffle node order but keep attribute correspondence
+  female_verts <- which(attr_values$female == 1)
+  male_verts <- which(attr_values$female == 0)
+  new_order <- c(male_verts, female_verts)
+  attr_values <- lapply(attr_values, function(x) x[new_order])
 
   # Set attributes on network
   nw <- network::set.vertex.attribute(nw, names(attr_values), attr_values)
+
+  nw
 }
 
 #' @title Calculate Network Target Statistics
@@ -164,8 +121,6 @@ generate_init_network <- function(
 #' @param time_unit default = "weeks",
 #' the desired final time unit for inst reporting conversion
 #' @param level additional statification for nodecov target calculation function
-#' @param attr_squared for nodecov target calculation,
-#' should squared version of attribute be calculated? (usually, age)
 #' @importFrom rlang .data
 #' @export
 #'
@@ -179,7 +134,6 @@ calc_targets <- function(
   diff = FALSE,
   inst_correct = FALSE,
   level = NULL,
-  attr_squared = FALSE,
   time_unit = "weeks"
 ) {
   # Test that conditions are met to calculate specified target -----------------
@@ -217,9 +171,7 @@ calc_targets <- function(
       params,
       rel,
       attr_name,
-      edges,
-      level,
-      attr_squared
+      edges
     )
   }
 
@@ -392,6 +344,7 @@ calc_nodefactor <- function(params, nw_attrs, rel, grouping_vars = NULL) {
   pop <- tibble(
     age = params$prediction_pop$age,
     agesq = params$prediction_pop$agesq,
+    agesqrt = sqrt(params$prediction_pop$age),
     age_group = params$prediction_pop$age_group,
     race = params$prediction_pop$race,
     deg = params[[rel]][["nodefactor"]]
@@ -464,13 +417,9 @@ calc_nodecov_age <- function(
   params,
   rel,
   attr_name,
-  edges,
-  attr_squared = FALSE
+  edges
 ) {
   # get mean of value for attr(i) + attr(j) from data
-  if (attr_squared) {
-    attr_name <- paste0(attr_name, "sq")
-  }
   attr_mean <- params[[rel]][["nodecov"]][[attr_name]]
 
   # nodecov target is the attr_mean multiplied by the number of edges

@@ -17,6 +17,12 @@ mod_aging_mgen <- function(dat, at) {
   age_group <- get_attr(dat, "age_group")
   units <- get_param(dat, "units_per_year")
 
+  if (at == 2) {
+    # make sure ages are initialized with a random fraction of the year
+    possible_range <- seq(0, 0.999, by = 1 / units)
+    units_to_add <- sample(possible_range, length(age), replace = TRUE)
+    age <- age + units_to_add
+  }
   # Update age and age_group vectors
   age <- age + (1 / units)
   splits <- get_param(dat, "age_group_splits")
@@ -28,6 +34,7 @@ mod_aging_mgen <- function(dat, at) {
     labels = FALSE,
     right = FALSE
   )
+
   age_group_epi <- cut(
     age,
     breaks = c(-Inf, splits_epi, Inf),
@@ -160,12 +167,16 @@ mod_arrivals_mgen <- function(dat, at) {
     ## Custom attrs
     dat <- append_attr(dat, "status", "s", nArrivals)
 
-    ### Required attrs for network formation: age, age_group, female, race
+    ### Required attrs for network formation: age, age_group, female, race, deg_main, deg_casual, deg_inst
+    ### These cannot be NA or you'll throw an error during network resimulation
     dat <- append_attr(dat, "age", entry_age, nArrivals)
     dat <- append_attr(dat, "age_group", entry_age_group, nArrivals)
     dat <- append_attr(dat, "age_group_epi", entry_age_group_epi, nArrivals)
     dat <- append_attr(dat, "race", arrival_race, nArrivals)
     dat <- append_attr(dat, "female", arrival_sex, nArrivals)
+    dat <- append_attr(dat, "deg_main", 0, nArrivals)
+    dat <- append_attr(dat, "deg_casual", 0, nArrivals)
+    dat <- append_attr(dat, "deg_inst", 0, nArrivals)
 
     # Assign all other attrs NA (e.g. inf_time, rec_time, sympt, etc)
     # Attrs that need assignment have length equal to l,
