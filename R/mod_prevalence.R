@@ -24,12 +24,14 @@ sti_prevalence <- function(dat, at) {
   female <- l$female
   age <- floor(l$age)
   race <- l$race
+  age_group_epi <- l$age_group_epi
   race_groups <- get_param(dat, 'entry_race_values')
+  age_group_epi_labels <- get_param(dat, "age_group_epi_labels")
   age_group <- dplyr::case_when(
-    age >= 14 & age <= 19 ~ "1419", # no 14s in this model but included for consistency with data
-    age >= 20 & age <= 29 ~ "2029",
-    age >= 30 & age <= 39 ~ "3039",
-    age >= 40 ~ "4049",
+    age_group_epi == 1 ~ age_group_epi_labels[1],
+    age_group_epi == 2 ~ age_group_epi_labels[2],
+    age_group_epi == 3 ~ age_group_epi_labels[3],
+    age_group_epi == 4 ~ age_group_epi_labels[4],
     TRUE ~ NA_character_
   )
 
@@ -38,8 +40,8 @@ sti_prevalence <- function(dat, at) {
   dat <- set_epi(dat, "e.num", at, sum(status == "e"))
   dat <- set_epi(dat, "i.num", at, sum(status == "i"))
   for (f in unique(female)) {
-    for (a in unique(age_group)) {
-      for (r in unique(race_groups)) {
+    for (a in age_group_epi_labels) {
+      for (r in race_groups) {
         n_ids_s <- sum(female == f & age_group == a & race == r & status == "s")
         n_ids_e <- sum(female == f & age_group == a & race == r & status == "e")
         n_ids_i <- sum(female == f & age_group == a & race == r & status == "i")
@@ -55,8 +57,8 @@ sti_prevalence <- function(dat, at) {
   if (rec_state == "r") {
     dat <- set_epi(dat, "r.num", at, sum(status == "r"))
     for (f in unique(female)) {
-      for (a in unique(age_group)) {
-        for (r in unique(race_groups)) {
+      for (a in age_group_epi_labels) {
+        for (r in race_groups) {
           n_ids_r <- sum(
             female == f & age_group == a & race == r & status == "r"
           )
@@ -69,8 +71,8 @@ sti_prevalence <- function(dat, at) {
   # Pop size tracking always on
   dat <- set_epi(dat, "num", at, length(status))
   for (f in unique(female)) {
-    for (a in unique(age_group)) {
-      for (r in unique(race_groups)) {
+    for (a in age_group_epi_labels) {
+      for (r in race_groups) {
         n_ids <- sum(female == f & age_group == a & race == r)
         dat <- set_epi(dat, paste("num", f, a, r, sep = "."), at, n_ids)
       }

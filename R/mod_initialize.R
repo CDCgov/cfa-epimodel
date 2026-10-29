@@ -109,17 +109,35 @@ init_mgen_status <- function(dat) {
 
   if (init_by_age_group_race) {
     race_groups <- get_param(dat, 'entry_race_values')
-    age_group <- dplyr::case_when(
-      age >= 14 & age <= 19 ~ "1419", # no 14s in this model but included for consistency with data
-      age >= 20 & age <= 29 ~ "2029",
-      age >= 30 & age <= 39 ~ "3039",
-      age >= 40 & age <= 49 ~ "4049",
+    epi_age_splits <- get_param(dat, "age_group_splits_epi")
+    epi_age_labels <- get_param(dat, "age_group_epi_labels")
+
+    # First, set age_group_epi for each individual
+    age_group_epi <- cut(
+      age,
+      breaks = c(-Inf, epi_age_splits, Inf),
+      labels = FALSE,
+      right = FALSE
+    )
+    age_group_epi_labels <- dplyr::case_when(
+      age_group_epi == 1 ~ epi_age_labels[1],
+      age_group_epi == 2 ~ epi_age_labels[2],
+      age_group_epi == 3 ~ epi_age_labels[3],
+      age_group_epi == 4 ~ epi_age_labels[4],
       TRUE ~ NA_character_
     )
+
+    if (anyNA(age_group_epi_labels)) {
+      warning(
+        "Some individuals could not be assigned to an age group based on epi_age_splits in init_mgen_status."
+      )
+    }
+
+    # Loop over demographic groups to assign initial infections
     for (f in unique(female)) {
-      for (a in unique(age_group)) {
+      for (a in unique(age_group_epi_labels)) {
         for (r in unique(race_groups)) {
-          vec_ids <- which(female == f & age_group == a & race == r)
+          vec_ids <- which(female == f & age_group_epi_labels == a & race == r)
           n_ids <- length(vec_ids)
           if (n_ids > 0) {
             # Determine the number of initial infections for this demographic group
@@ -132,6 +150,7 @@ init_mgen_status <- function(dat) {
       }
     }
   } else {
+    # If not initializing by age group and race, use overall initial infection number
     i_num <- get_init(dat, "i.num")
     vec_infs <- sample(
       which(get_attr(dat, "active") == 1),
