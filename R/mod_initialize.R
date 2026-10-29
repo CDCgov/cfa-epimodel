@@ -150,7 +150,7 @@ init_mgen_status <- function(dat) {
   status[ids_inf] <- "i"
   inf_time[ids_inf] <- 1
 
-  ## symptomatic status
+  ## Assign Symptomatic status
   sympt_prob_f <- get_param(dat, "sympt.prob.f")
   sympt_prob_m <- get_param(dat, "sympt.prob.m")
 
@@ -164,7 +164,8 @@ init_mgen_status <- function(dat) {
   sympt[ids_sympt] <- 1
   sympt[ids_asympt] <- 0
 
-  # Calculate infection duration for newly infected nodes
+  # Calculate infection duration for infected nodes
+  # NEED TO SET INF TIME NEGATIVE TO INDICATE NOT ALL INFECTED ON DAY 1
   mean_inf_dur_m <- get_param(dat, "mean_infection_duration_m")
   mean_inf_dur_f <- get_param(dat, "mean_infection_duration_f")
 
@@ -190,6 +191,7 @@ init_mgen_status <- function(dat) {
   dat <- set_attr(dat, "tx_end_day", rep(NA, num))
   dat <- set_attr(dat, "tx_success", rep(NA, num))
   dat <- set_attr(dat, "tx_return_day", rep(NA, num))
+  dat <- set_attr(dat, "ltfu", rep(NA, num))
 
   # Optional, save dat object for testing
   saveout <- get_control(dat, "save_dat", override.null.error = TRUE)

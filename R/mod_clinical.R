@@ -393,7 +393,10 @@ assess_treatment_outcomes <- function(
       if (which_tx == "lastline") {
         # Those who fail the lastline treatment are considered loss-to-follow-up and not given a return date
         tx_return_day <- get_attr(dat, "tx_return_day")
+        ltfu <- get_attr(dat, "ltfu")
         tx_return_day[ids_tx_failure] <- NA
+        ltfu[ids_tx_failure] <- 1
+        dat <- set_attr(dat, "ltfu", ltfu)
         dat <- set_attr(dat, "tx_return_day", tx_return_day)
       } else if (which_tx != "lastline") {
         dat <- set_event_time_rnorm(

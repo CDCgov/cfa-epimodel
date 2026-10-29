@@ -21,7 +21,6 @@ sti_prevalence <- function(dat, at) {
 
   # Additional attributes for stratification
   # NOTE: "groups" and "epi.by" EpiModel functionality removed in favor of bespoke tracking
-
   female <- l$female
   age <- floor(l$age)
   race <- l$race
@@ -77,5 +76,10 @@ sti_prevalence <- function(dat, at) {
       }
     }
   }
+
+  # Loss to follow up
+  ltfu <- l$ltfu
+  dat <- set_epi(dat, "ltfu.num", at, sum(ltfu == 1, na.rm = TRUE))
+
   return(dat)
 }

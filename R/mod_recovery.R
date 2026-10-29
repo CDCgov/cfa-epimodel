@@ -39,6 +39,7 @@ mod_recovery_mgen <- function(dat, at) {
   status <- get_attr(dat, "status")
   female <- get_attr(dat, "female")
   ## Attrs that will need to be updated for recovered nodes
+  ltfu <- get_attr(dat, "ltfu")
   sympt <- get_attr(dat, "sympt")
   inf_time <- get_attr(dat, "inf_time")
   ei_time <- get_attr(dat, "ei_time")
@@ -79,6 +80,7 @@ mod_recovery_mgen <- function(dat, at) {
     tx_end_day[ids_recov] <- NA
     tx_success[ids_recov] <- NA
     tx_return_day[ids_recov] <- NA
+    ltfu[ids_recov] <- NA
   }
 
   # Update attrs
@@ -93,6 +95,7 @@ mod_recovery_mgen <- function(dat, at) {
   dat <- set_attr(dat, "tx_end_day", tx_end_day)
   dat <- set_attr(dat, "tx_success", tx_success)
   dat <- set_attr(dat, "tx_return_day", tx_return_day)
+  dat <- set_attr(dat, "ltfu", ltfu)
 
   # Update epi
   flow_name <- paste0("i", rec_state, "_flow")
