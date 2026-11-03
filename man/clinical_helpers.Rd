@@ -2,15 +2,12 @@
 % Please edit documentation in R/mod_clinical.R
 \name{clinical_helpers}
 \alias{clinical_helpers}
-\alias{set_event_time_rnorm}
 \alias{flag_ids_for_recovery}
 \alias{flag_ids_for_treatment_failure}
 \alias{update_amr_status}
 \alias{update_attrs_for_new_treatment}
 \title{Clinical Helper Functions for Treatment and AMR Management}
 \usage{
-set_event_time_rnorm(dat, at, ids, event_name, param1, param2 = NULL)
-
 flag_ids_for_recovery(
   dat,
   at,
@@ -49,12 +46,6 @@ object and other initialization information passed from
 
 \item{ids}{A vector of individual IDs for whom the event or treatment is being set or updated.}
 
-\item{event_name}{The name of the event attribute to be updated for the specified individuals.}
-
-\item{param1}{The mean of the normal distribution from which the event times are drawn.}
-
-\item{param2}{The standard deviation of the normal distribution from which the event times are drawn. Defaults to 1.}
-
 \item{tx_success_attr}{The name of the attribute indicating treatment success. Defaults to \code{"tx_success"}.}
 
 \item{tx_success_val}{The value to set for treatment failure. Defaults to \code{0}.}
@@ -75,9 +66,6 @@ object and other initialization information passed from
 The updated \code{dat} object with modified attributes based on the specified event or treatment.
 }
 \description{
-Sets the time for a specified event for a given set of individuals,
-drawing from a normal distribution with the specified mean and standard deviation.
-
 Flags the specified individuals as having recovered from treatment.
 
 Flags the specified individuals as having experienced treatment failure.

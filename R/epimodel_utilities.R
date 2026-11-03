@@ -66,3 +66,30 @@ get_successful_ids_binom <- function(elig_ids, eval_prob) {
     integer(0) # return empty integer vector if no eligible IDs
   }
 }
+
+#' @title Set Event Time for Individuals
+#' @description Sets the time for a specified event for a given set of individuals,
+#' drawing from an exponential distribution with the specified mean.
+#' @param event_name The name of the event attribute to be updated for the specified individuals.
+#' @param param The mean of the exponential distribution from which the event times are drawn.
+#' @export
+set_event_time <- function(
+  dat,
+  at,
+  ids,
+  event_name,
+  param
+) {
+  if (length(ids) > 0) {
+    event_times_from_now <- round(rexp(
+      length(ids),
+      rate = 1 / param
+    )) # assuming an exponential distribution with mean = param
+    event_attr <- get_attr(dat, event_name)
+    event_attr[ids] <- at + event_times_from_now
+    dat <- set_attr(dat, event_name, event_attr)
+  }
+
+  # Return
+  dat
+}

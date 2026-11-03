@@ -258,18 +258,17 @@ set_infection_attrs_mgen <- function(dat, at, ids_new_e) {
 
   ## Calculate incubation period for each newly exposed node
   ## (not sex-specific, but could be modified to be if desired)
-  incubation_period <- ceiling(rnorm(
+  incubation_period <- round(rexp(
     n_new_e,
-    mean = mean_incubation_period,
-    sd = mean_incubation_period / 2
+    rate = 1 / mean_incubation_period
   ))
 
   ## Calculate infection duration for newly infected nodes
   ## based on sex-specific means
   inf_dur_vec <- ifelse(
     female[ids_new_e] == 1,
-    ceiling(rnorm(n_new_e, mean = mean_inf_dur_f, sd = mean_inf_dur_f / 2)),
-    ceiling(rnorm(n_new_e, mean = mean_inf_dur_m, sd = mean_inf_dur_m / 2))
+    round(rexp(n_new_e, rate = 1 / mean_inf_dur_f)),
+    round(rexp(n_new_e, rate = 1 / mean_inf_dur_m))
   )
 
   ## Calculate tx_return_day for symptomatic individuals

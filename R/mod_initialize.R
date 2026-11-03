@@ -102,6 +102,8 @@ init_mgen_status <- function(dat) {
   female <- get_attr(dat, "female")
   age <- floor(get_attr(dat, "age"))
   race <- get_attr(dat, "race")
+  mean_inf_dur_f <- get_param(dat, "mean_infection_duration_f")
+  mean_inf_dur_m <- get_param(dat, "mean_infection_duration_m")
 
   # Distribution of initial infections by demographic groups
   i_num <- 0
@@ -186,14 +188,11 @@ init_mgen_status <- function(dat) {
   # Set recovery time for infected nodes based on infection duration
   rec_time_vec <- round(ifelse(
     female[ids_inf] == 1,
-    rlnorm(i_num, meanlog = log(mean_inf_dur_f)),
-    rlnorm(i_num, meanlog = log(mean_inf_dur_m))
+    rexp(i_num, rate = 1 / mean_inf_dur_f),
+    rexp(i_num, rate = 1 / mean_inf_dur_m)
   ))
 
-  recTimes <- rec_time_vec
-
-  # make sure no recTimes <=1
-  rec_time[ids_inf] <- ifelse(recTimes <= 1, 2, recTimes)
+  rec_time[ids_inf] <- 1 + rec_time_vec
 
   # Set attrs
   dat <- set_attr(dat, "status", status)

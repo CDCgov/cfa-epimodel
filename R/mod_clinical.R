@@ -218,36 +218,6 @@ mod_clinical_mgen <- function(dat, at) {
 NULL
 
 #' @rdname clinical_helpers
-#' @description Sets the time for a specified event for a given set of individuals,
-#' drawing from a normal distribution with the specified mean and standard deviation.
-#' @param event_name The name of the event attribute to be updated for the specified individuals.
-#' @param param1 The mean of the normal distribution from which the event times are drawn.
-#' @param param2 The standard deviation of the normal distribution from which the event times are drawn. Defaults to 1.
-#' @export
-set_event_time_rnorm <- function(
-  dat,
-  at,
-  ids,
-  event_name,
-  param1,
-  param2 = NULL
-) {
-  if (length(ids) > 0) {
-    event_times_from_now <- round(rnorm(
-      length(ids),
-      mean = param1,
-      sd = ifelse(is.null(param2), 1, param2)
-    )) # assuming a standard deviation of 1 day for return times unless otherwise specified
-    event_attr <- get_attr(dat, event_name)
-    event_attr[ids] <- at + event_times_from_now
-    dat <- set_attr(dat, event_name, event_attr)
-  }
-
-  # Return
-  dat
-}
-
-#' @rdname clinical_helpers
 #' @description Flags the specified individuals as having recovered from treatment.
 #' @param tx_success_attr The name of the attribute indicating treatment success. Defaults to `"tx_success"`.
 #' @param tx_success_val The value to set for successful treatment. Defaults to `1`.
@@ -399,7 +369,7 @@ assess_treatment_outcomes <- function(
         dat <- set_attr(dat, "ltfu", ltfu)
         dat <- set_attr(dat, "tx_return_day", tx_return_day)
       } else if (which_tx != "lastline") {
-        dat <- set_event_time_rnorm(
+        dat <- set_event_time(
           dat,
           at,
           ids_tx_failure,
