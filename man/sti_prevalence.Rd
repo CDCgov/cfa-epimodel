@@ -14,5 +14,9 @@ object and other initialization information passed from
 \item{at}{Current time step.}
 }
 \description{
-prev
+Bespoke module for tracking STI prevalence by sex, age, and race groups. "Type" argument
+unused per EpiModel convention for user-defined prevalence modules. Function tracks prevalence among
+"s", "e", "i", and optionally "r" compartments, depending on "rec_state" parameter.
+Note: "groups" and "epi.by" default EpiModel functionality not included in this module, changing those parameters
+in param.net will not affect this module.
 }

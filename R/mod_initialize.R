@@ -183,18 +183,17 @@ init_mgen_status <- function(dat) {
   sympt[ids_sympt] <- 1
   sympt[ids_asympt] <- 0
 
-  # Calculate infection duration for infected nodes
-  # NEED TO SET INF TIME NEGATIVE TO INDICATE NOT ALL INFECTED ON DAY 1
-  mean_inf_dur_m <- get_param(dat, "mean_infection_duration_m")
-  mean_inf_dur_f <- get_param(dat, "mean_infection_duration_f")
-
-  inf_dur_vec <- ifelse(
+  # Set recovery time for infected nodes based on infection duration
+  rec_time_vec <- round(ifelse(
     female[ids_inf] == 1,
-    ceiling(rnorm(i_num, mean = mean_inf_dur_f, sd = mean_inf_dur_f / 2)),
-    ceiling(rnorm(i_num, mean = mean_inf_dur_m, sd = mean_inf_dur_m / 2))
-  )
+    rlnorm(i_num, meanlog = log(mean_inf_dur_f)),
+    rlnorm(i_num, meanlog = log(mean_inf_dur_m))
+  ))
 
-  rec_time[ids_inf] <- inf_dur_vec
+  recTimes <- rec_time_vec
+
+  # make sure no recTimes <=1
+  rec_time[ids_inf] <- ifelse(recTimes <= 1, 2, recTimes)
 
   # Set attrs
   dat <- set_attr(dat, "status", status)

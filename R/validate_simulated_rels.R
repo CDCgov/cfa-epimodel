@@ -235,13 +235,10 @@ plot_edges_history <- function(x, network, type) {
 #' @importFrom tidyr pivot_longer
 #' @importFrom rlang .data
 #' @importFrom EpiModel get_degree
-#' @importFrom stats quantile
 #' @importFrom network %v% network.size
 #' @importFrom ergm control.simulate.formula
 #' @importFrom stats simulate
 #' @export
-
-# frequency of rels by age in networks at end of simulation
 summarize_final_degrees <- function(input, network) {
   if (
     !inherits(input, "netsim") &&
@@ -331,51 +328,170 @@ summarize_final_degrees <- function(input, network) {
       mean_deg = mean(.data$deg, na.rm = TRUE),
       .groups = "drop"
     ) |>
-    # mean and 0.025/0.975 quantiles of mean degree across sims
+    # mean, min, and max of mean degree across sims
     group_by(.data$age, .data$race) |>
     summarize(
       degree = mean(.data$mean_deg),
-      low = quantile(.data$mean_deg, 0.025),
-      high = quantile(.data$mean_deg, 0.975),
+      low = min(.data$mean_deg),
+      high = max(.data$mean_deg),
       .groups = "drop"
     ) |>
     mutate(data = !!data_type, network = !!network)
 }
 
-#' @title Plot Final Degrees for Main and Casual Networks
-#' @description Plots the final degrees of individuals in the main
+#' @title Summarize Cumulative Degrees from Simulation
+#' @description Summarizes the cumulative degrees of individuals in the
+#' main and casual networks
+#' at the end of the simulation and calculates the mean degree for
+#' each age and race combination.
+#' For `EpiModel::netest` objects, a network is simulated using the
+#' "newnetwork" slot as its basis.
+#' For `EpiModel::netdx` objects, data is extracted from the
+#' "tedgelist" (timed edgelist) slot.
+#' For `EpiModel::netsim` objects, data is extracted from the "network" slot.
+#' @param input An object of class `EpiModel::netest`, `EpiModel::netsim`
+#' or `EpiModel::netdx`.
+#' @param network A character string specifying the network type, either
+#' "main" or "casual".
+#' @return A data frame summarizing the mean degree, interquartile range
+#' (IQR), and data source
+#' for each age and race combination
+#' @export
+summarize_cumulative_degrees <- function(input, network) {
+  if (!inherits(input, "netsim")) {
+    stop("input must be a 'netsim' object")
+  }
+  if (!network %in% c("main", "casual")) {
+    stop("network must be either 'main' or 'casual'.")
+  }
+  net_num <- switch(
+    network,
+    main = 1,
+    casual = 2
+  )
+  d <- as.data.frame(input)
+  vars <- grep(paste0("mean_degree_net_", net_num), names(d), value = TRUE)
+  if (length(vars) == 0) {
+    stop("No mean degree variables foundfor the specified network.")
+  }
+
+  ages <- unique(gsub(
+    "mean_degree_net_[0-9]+_age_([0-9]+)_race_.*",
+    "\\1",
+    vars
+  ))
+  races <- unique(gsub(
+    "mean_degree_net_[0-9]+_age_[0-9]+_race_([A-Z]+)",
+    "\\1",
+    vars
+  ))
+
+  out <- data.frame(
+    age = rep(ages, each = length(races)),
+    race = rep(races, times = length(ages)),
+    degree = NA,
+    low = NA,
+    high = NA,
+    data = "Simulated",
+    network = network
+  )
+  for (i in seq_along(ages)) {
+    for (j in seq_along(races)) {
+      var_name <- paste0(
+        "mean_degree_net_",
+        net_num,
+        "_age_",
+        ages[i],
+        "_race_",
+        races[j]
+      )
+      if (var_name %in% names(d)) {
+        out$degree[out$age == ages[i] & out$race == races[j]] <- mean(
+          d[[
+            var_name
+          ]],
+          na.rm = TRUE
+        )
+        out$low[out$age == ages[i] & out$race == races[j]] <- min(
+          d[[var_name]],
+          na.rm = TRUE
+        )
+        out$high[out$age == ages[i] & out$race == races[j]] <- max(
+          d[[var_name]],
+          na.rm = TRUE
+        )
+      }
+    }
+  }
+  out
+}
+
+#' @title Plot Degrees for Main and Casual Networks
+#' @description Plots either the final or cumulative degrees of individuals in the main
 #' and casual networks summarized across simulations
 #' and compares them to target degrees extracted from a YAML file.
 #' @param input A simulation object of class `EpiModel::netsim` or
-#' `EpiModel::netdx`.
+#' `EpiModel::netdx`. Note: netdx objects are ineligible for plotting cumulative degrees.
 #' @param network A character string specifying the network type, either
 #' "main" or "casual".
-#' @param path Path to the CSV file containing target degrees.
+#' @param data_path Path to the CSV file containing target degrees.
+#' @param type A character string specifying the type of degrees to plot, either "final" or "cumulative".
 #' @return A ggplot object showing the final degrees for the specified
 #' network type,
 #' comparing simulated degrees to target degrees.
-#' @importFrom ggplot2 ggplot aes geom_point geom_errorbar facet_wrap
+#' @importFrom ggplot2 ggplot aes geom_point geom_errorbar facet_wrap labs theme scale_x_continuous theme_minimal
+#' @importFrom scales pretty_breaks
+#' @importFrom ggokabeito scale_color_okabe_ito
+#' @importFrom stringr str_to_title
 #' @importFrom dplyr filter mutate
 #' @importFrom rlang .data
 #' @export
-plot_final_degrees <- function(input, network, path) {
+plot_degrees <- function(input, network, data_path, type) {
   if (!network %in% c("main", "casual")) {
     stop("network must be either 'main' or 'casual'.")
   }
 
-  s <- summarize_final_degrees(input, network)
-  t <- get_nsfg_degrees(path) |>
-    # NSFG data is technically CI not IQR
-    dplyr::rename(high = degree_low, low = degree_high) |>
+  if (type == "final") {
+    s <- summarize_final_degrees(input, network)
+    plot_title <- stringr::str_to_title(paste(
+      "Mean Degrees for",
+      network,
+      "Network At Final Time Step"
+    ))
+  } else if (type == "cumulative") {
+    s <- summarize_cumulative_degrees(input, network)
+    plot_title <- stringr::str_to_title(paste(
+      "Mean Degrees for",
+      network,
+      "Network Over Full Simulation"
+    ))
+  } else {
+    stop("type must be either 'final' or 'cumulative'.")
+  }
+
+  t <- get_nsfg_degrees(data_path) |>
+    # NSFG data is technically CI not min/max like simulated data
+    dplyr::rename(high = degree_high, low = degree_low) |>
     dplyr::filter(.data$network == !!network)
 
   y <- rbind(s, t)
 
   y |>
+    mutate(age = as.numeric(age)) |>
     ggplot(aes(x = .data$age, y = .data$degree, color = .data$data)) +
     geom_point() +
     geom_errorbar(aes(ymin = .data$low, ymax = .data$high), width = 0.2) +
-    facet_wrap(~ .data$race)
+    facet_wrap(~ .data$race) +
+    labs(
+      title = plot_title,
+      x = "Age",
+      y = "Mean Degree",
+      color = "Data"
+    ) +
+    theme_minimal() +
+    theme(legend.position = "bottom") +
+    scale_x_continuous(breaks = scales::pretty_breaks()) +
+    ggokabeito::scale_color_okabe_ito(order = 5:6)
 }
 
 

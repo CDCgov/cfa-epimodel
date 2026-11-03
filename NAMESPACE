@@ -29,12 +29,13 @@ export(mod_ei_mgen)
 export(mod_infection_mgen)
 export(mod_initialize_mgen)
 export(mod_recovery_mgen)
+export(plot_degrees)
 export(plot_edges_history)
-export(plot_final_degrees)
 export(resimnet_updates_sti)
 export(set_event_time_rnorm)
 export(set_infection_attrs_mgen)
 export(sti_prevalence)
+export(summarize_cumulative_degrees)
 export(summarize_final_degrees)
 export(track_edges)
 export(update_amr_status)
@@ -80,6 +81,7 @@ importFrom(dplyr,
   ungroup
 )
 importFrom(ergm,control.simulate.formula)
+importFrom(ggokabeito,scale_color_okabe_ito)
 importFrom(ggplot2,
   aes,
   facet_wrap,
@@ -89,7 +91,9 @@ importFrom(ggplot2,
   geom_point,
   ggplot,
   labs,
+  scale_x_continuous,
   theme,
+  theme_minimal,
   ylim
 )
 importFrom(network,
@@ -103,14 +107,15 @@ importFrom(rlang,
   ":=",
   .data
 )
+importFrom(scales,pretty_breaks)
 importFrom(stats,
-  quantile,
   rbinom,
   rnorm,
   rpois,
   sd,
   simulate
 )
+importFrom(stringr,str_to_title)
 importFrom(tibble,tibble)
 importFrom(tidyr,pivot_longer)
 importFrom(viridis,scale_color_viridis)
