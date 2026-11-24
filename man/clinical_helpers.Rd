@@ -2,13 +2,15 @@
 % Please edit documentation in R/mod_clinical.R
 \name{clinical_helpers}
 \alias{clinical_helpers}
-\alias{flag_ids_for_recovery}
-\alias{flag_ids_for_treatment_failure}
+\alias{update_ids_for_recovery}
+\alias{update_ids_for_next_treatment}
+\alias{update_ids_for_ltfu}
 \alias{update_amr_status}
 \alias{update_attrs_for_new_treatment}
+\alias{assess_treatment_outcomes}
 \title{Clinical Helper Functions for Treatment and AMR Management}
 \usage{
-flag_ids_for_recovery(
+update_ids_for_recovery(
   dat,
   at,
   ids,
@@ -16,12 +18,29 @@ flag_ids_for_recovery(
   tx_success_val = 1
 )
 
-flag_ids_for_treatment_failure(
+update_ids_for_next_treatment(
+  dat,
+  at,
+  ids,
+  which_tx,
+  tx_success_attr = "tx_success",
+  tx_success_val = 0,
+  tx_return_day_attr = "tx_return_day",
+  clinic_treatment_delay_param = "mean_days_to_clinic_visit"
+)
+
+update_ids_for_ltfu(
   dat,
   at,
   ids,
   tx_success_attr = "tx_success",
-  tx_success_val = 0
+  tx_success_val = 0,
+  ltfu_attr = "ltfu",
+  ltfu_val = 1,
+  tx_return_day_attr = "tx_return_day",
+  tx_return_day_val = NA,
+  symptom_attr = "sympt",
+  symptom_val = 0
 )
 
 update_amr_status(dat, at, ids, amr_attr, amr_present_val = 1)
@@ -36,19 +55,39 @@ update_attrs_for_new_treatment(
   tx_success_attr = "tx_success",
   tx_return_day_attr = "tx_return_day"
 )
+
+assess_treatment_outcomes(
+  dat,
+  at,
+  ids,
+  which_tx,
+  acceptable_tx_values = c("doxy", "moxi", "az", "lastline")
+)
 }
 \arguments{
-\item{dat}{Main \code{netsim_dat} object containing a \code{networkDynamic}
-object and other initialization information passed from
-\code{\link{EpiModel::netsim}}.}
+\item{dat}{The simulation data object.}
 
-\item{at}{Current time step.}
+\item{at}{The current time step in the simulation.}
 
-\item{ids}{A vector of individual IDs for whom the event or treatment is being set or updated.}
+\item{ids}{The IDs of the individuals receiving the treatment.}
 
 \item{tx_success_attr}{The name of the attribute indicating treatment success. Defaults to \code{"tx_success"}.}
 
-\item{tx_success_val}{The value to set for treatment failure. Defaults to \code{0}.}
+\item{tx_success_val}{The value to set for LTFU individuals. Defaults to \code{0}.}
+
+\item{which_tx}{The type of treatment being administered.}
+
+\item{tx_return_day_attr}{The name of the attribute indicating the return day for treatment. Defaults to \code{"tx_return_day"}.}
+
+\item{ltfu_attr}{The name of the attribute indicating LTFU status. Defaults to \code{"ltfu"}.}
+
+\item{ltfu_val}{The value to set for LTFU individuals. Defaults to \code{1}.}
+
+\item{tx_return_day_val}{The value to set for the return day for treatment. Defaults to \code{NA}.}
+
+\item{symptom_attr}{The name of the attribute indicating symptom status. Defaults to \code{"symptom"}.}
+
+\item{symptom_val}{The value to set for symptom status. Defaults to \code{0}.}
 
 \item{amr_attr}{The name of the attribute indicating AMR status.}
 
@@ -60,7 +99,7 @@ object and other initialization information passed from
 
 \item{tx_end_day_attr}{The name of the attribute indicating the treatment end day. Defaults to \code{"tx_end_day"}.}
 
-\item{tx_return_day_attr}{The name of the attribute indicating the return day for treatment. Defaults to \code{"tx_return_day"}.}
+\item{acceptable_tx_values}{A vector of acceptable treatment types. Defaults to \code{c("doxy", "moxi", "az", "lastline")}.}
 }
 \value{
 The updated \code{dat} object with modified attributes based on the specified event or treatment.
@@ -68,9 +107,15 @@ The updated \code{dat} object with modified attributes based on the specified ev
 \description{
 Flags the specified individuals as having recovered from treatment.
 
-Flags the specified individuals as having experienced treatment failure.
+Flags the specified individuals as needing the next treatment due to current treatment failure,
+assign AMR status if applicable, and set the return day for next clinic visit to begin the next treatment.
+
+Flags the specified individuals as lost to follow-up (LTFU). These individuals clear their symptoms but
+remain infectious and do not return for additional treatment.
 
 Updates the antimicrobial resistance (AMR) status for the specified individuals.
 
 Updates the attributes for individuals receiving a new treatment, including current treatment, treatment end day, treatment success, and return day.
+
+Evaluates the outcomes of a specified treatment for a set of individuals, determining clinical and microbiologic success.
 }

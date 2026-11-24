@@ -111,6 +111,7 @@ mod_arrivals_mgen <- function(dat, at) {
   entry_age <- get_param(dat, "entry_age")
   entry_age_group <- 1
   entry_age_group_epi <- 1
+  entry_inf_probs_female <- NULL
 
   ## Set up for new arrivals
   nArrivals <- 0
@@ -162,9 +163,10 @@ mod_arrivals_mgen <- function(dat, at) {
     l <- length(get_attr_list(dat)[[1]])
 
     ## Update attributes for new arrivals
-    ## EpiModel default core attrs: active, entryTime, exitTime, unique_id
+    ### EpiModel default core attrs: active, entryTime, exitTime, unique_id
     dat <- append_core_attr(dat, at, nArrivals)
-    ## Custom attrs
+
+    ### Set all new nodes to susceptible status
     dat <- append_attr(dat, "status", "s", nArrivals)
 
     ### Required attrs for network formation: age, age_group, female, race, deg_main, deg_casual, deg_inst
@@ -187,6 +189,42 @@ mod_arrivals_mgen <- function(dat, at) {
       if (length(attr_list[[attr_name]]) == l) {
         dat <- append_attr(dat, attr_name, NA, nArrivals)
       }
+    }
+
+    ### Probability of infection status for new arrivals
+    ### Get ids of newly arrived nodes
+
+    if (get_init(dat, "init_by_age_group_race")) {
+      for (i in race_values) {
+        entry_inf_probs_female <- c(
+          entry_inf_probs_female,
+          get_param(dat, paste0("prev_1_1419_", i))
+        )
+      }
+      entry_inf_probs_male <- NULL
+      for (i in race_values) {
+        entry_inf_probs_male <- c(
+          entry_inf_probs_male,
+          get_param(dat, paste0("prev_0_1419_", i))
+        )
+      }
+      arrivalTimes <- get_attr(dat, "entrTime")
+      ids_new_arrivals <- which(arrivalTimes == at)
+      if (length(ids_new_arrivals) != nArrivals) {
+        stop(paste0(
+          "Mismatch between expected number of new arrivals and actual IDs at time ",
+          at
+        ))
+      }
+      arrival_inf_probs <- ifelse(
+        arrival_sex == 1,
+        entry_inf_probs_female[match(arrival_race, race_values)],
+        entry_inf_probs_male[match(arrival_race, race_values)]
+      )
+      arrival_inf_ids <- ids_new_arrivals[
+        stats::rbinom(nArrivals, 1, arrival_inf_probs) == 1
+      ]
+      dat <- set_infection_attrs_mgen(dat, at, ids_new_e = arrival_inf_ids)
     }
 
     # Check that all attr vectors are now same length by pulling attr_list

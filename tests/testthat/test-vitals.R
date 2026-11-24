@@ -23,7 +23,7 @@ params <- EpiModel::param.net(
 )
 
 ## Initial Conditions
-inits <- EpiModel::init.net(i.num = 5)
+inits <- EpiModel::init.net(i.num = 5, init_by_age_group_race = FALSE)
 
 ## Control Settings & Modules
 controls_aging <- EpiModel::control.net(

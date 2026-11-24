@@ -83,5 +83,11 @@ sti_prevalence <- function(dat, at) {
   ltfu <- l$ltfu
   dat <- set_epi(dat, "ltfu.num", at, sum(ltfu == 1, na.rm = TRUE))
 
+  # AMR
+  amr_m <- l$amr_m
+  amr_q <- l$amr_q
+  dat <- set_epi(dat, "amr_m.num", at, sum(amr_m == 1, na.rm = TRUE))
+  dat <- set_epi(dat, "amr_q.num", at, sum(amr_q == 1, na.rm = TRUE))
+
   return(dat)
 }

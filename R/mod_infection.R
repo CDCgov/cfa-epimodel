@@ -166,10 +166,13 @@ mod_infection_mgen <- function(dat, at) {
 
       # Set new infections attribute vectors
       ## status, infection time
-      ids_new_inf <- unique(del$sus)
+      ids_new_inf <- del$sus
 
       if (length(ids_new_inf) > 0) {
-        dat <- set_infection_attrs_mgen(dat, at, ids_new_inf)
+        dat <- set_infection_attrs_mgen(dat, at, ids_new_inf, del$inf)
+
+        # Now ensure no duplicate infections are counted (rare)
+        ids_new_inf <- unique(ids_new_inf)
 
         # Count new infections
         female_attrs <- unique(female)
@@ -209,16 +212,18 @@ mod_infection_mgen <- function(dat, at) {
 #' @description Assigns symptomatic status, calculates the time of transition from exposed
 #' to infected based on the incubation period, calculates time of natural recovery.
 #' This module should be run after the infection module in the same time step.
-#' Note: This module assumes a normal distribution for the incubation period and infection duration,
-#' with the mean specified in the parameters and a standard deviation equal to half of the mean.
-#'
 #' @inheritParams vitals
 #' @param ids_new_e A vector of IDs corresponding to newly exposed individuals.
-#'
-#' @importFrom stats rnorm
-#' @importFrom EpiModel get_attr set_attr get_param
+#' @param ids_infectors A vector of IDs corresponding to the infectors of the newly exposed individuals, optional, used for AMR attribute assignment.
+#' @importFrom stats rexp
+#' @importFrom EpiModel get_attr set_attr get_param append_attr
 #' @export
-set_infection_attrs_mgen <- function(dat, at, ids_new_e) {
+set_infection_attrs_mgen <- function(
+  dat,
+  at,
+  ids_new_e,
+  ids_infectors = NULL
+) {
   # Proceed
   # Get attributes
   active <- get_attr(dat, "active")
@@ -229,6 +234,8 @@ set_infection_attrs_mgen <- function(dat, at, ids_new_e) {
   ei_time <- get_attr(dat, "ei_time")
   rec_time <- get_attr(dat, "rec_time")
   tx_return_day <- get_attr(dat, "tx_return_day")
+  amr_m <- get_attr(dat, "amr_m")
+  amr_q <- get_attr(dat, "amr_q")
 
   # Get parameters
   sympt_prob_m <- get_param(dat, "sympt.prob.m")
@@ -282,10 +289,22 @@ set_infection_attrs_mgen <- function(dat, at, ids_new_e) {
   sympt[sympt_ids] <- 1
   sympt[asympt_ids] <- 0
   ei_time[ids_new_e] <- at + incubation_period
-  rec_time[ids_new_e] <- at + inf_dur_vec
+  rec_time[ids_new_e] <- at + incubation_period + inf_dur_vec
   tx_return_day[sympt_ids] <- ei_time[sympt_ids] +
     n_days_to_clinic_after_symptoms
 
+  # Update AMR attributes for newly exposed nodes based on infectors
+  if (is.null(ids_infectors)) {
+    amr_m[ids_new_e] <- NA
+    amr_q[ids_new_e] <- NA
+  } else {
+    amr_m[ids_new_e] <- amr_m[ids_infectors]
+    amr_q[ids_new_e] <- amr_q[ids_infectors]
+  }
+
+  # Update dat object with new infection and AMR attributes
+  dat <- set_attr(dat, "amr_m", amr_m)
+  dat <- set_attr(dat, "amr_q", amr_q)
   dat <- set_attr(dat, "ei_time", ei_time)
   dat <- set_attr(dat, "sympt", sympt)
   dat <- set_attr(dat, "rec_time", rec_time)

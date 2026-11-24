@@ -222,7 +222,7 @@ NULL
 #' @param tx_success_attr The name of the attribute indicating treatment success. Defaults to `"tx_success"`.
 #' @param tx_success_val The value to set for successful treatment. Defaults to `1`.
 #' @export
-flag_ids_for_recovery <- function(
+update_ids_for_recovery <- function(
   dat,
   at,
   ids,
@@ -240,26 +240,94 @@ flag_ids_for_recovery <- function(
 }
 
 #' @rdname clinical_helpers
-#' @description Flags the specified individuals as having experienced treatment failure.
+#' @description Flags the specified individuals as needing the next treatment due to current treatment failure,
+#' assign AMR status if applicable, and set the return day for next clinic visit to begin the next treatment.
 #' @param tx_success_attr The name of the attribute indicating treatment success. Defaults to `"tx_success"`.
 #' @param tx_success_val The value to set for treatment failure. Defaults to `0`.
+#' @param tx_return_day_attr The name of the attribute indicating the return day for treatment. Defaults to `"tx_return_day"`.
 #' @export
-flag_ids_for_treatment_failure <- function(
+update_ids_for_next_treatment <- function(
   dat,
   at,
   ids,
+  which_tx,
   tx_success_attr = "tx_success",
-  tx_success_val = 0
+  tx_success_val = 0,
+  tx_return_day_attr = "tx_return_day",
+  clinic_treatment_delay_param = 'mean_days_to_clinic_visit'
 ) {
   if (length(ids) > 0) {
     tx_success <- get_attr(dat, tx_success_attr)
     tx_success[ids] <- tx_success_val
     dat <- set_attr(dat, tx_success_attr, tx_success)
+
+    # Update AMR status for those with treatment failure if applicable
+    if (which_tx %in% c("moxi", "az") && length(ids) > 0) {
+      amr_attr <- switch(which_tx, moxi = "amr_q", az = "amr_m")
+      dat <- update_amr_status(dat, at, ids, amr_attr)
+    }
+
+    # Calculate return day for those who failed the current treatment
+    dat <- set_event_time(
+      dat,
+      at,
+      ids,
+      tx_return_day_attr,
+      get_param(dat, clinic_treatment_delay_param)
+    )
   }
 
   # Return
   dat
 }
+
+#' @rdname clinical_helpers
+#' @description Flags the specified individuals as lost to follow-up (LTFU). These individuals clear their symptoms but
+#' remain infectious and do not return for additional treatment.
+#' @param tx_success_attr The name of the attribute indicating treatment success. Defaults to `"tx_success"`.
+#' @param tx_success_val The value to set for LTFU individuals. Defaults to `0`.
+#' @param ltfu_attr The name of the attribute indicating LTFU status. Defaults to `"ltfu"`.
+#' @param ltfu_val The value to set for LTFU individuals. Defaults to `1`.
+#' @param tx_return_day_attr The name of the attribute indicating the return day for treatment. Defaults to `"tx_return_day"`.
+#' @param tx_return_day_val The value to set for the return day for treatment. Defaults to `NA`.
+#' @param symptom_attr The name of the attribute indicating symptom status. Defaults to `"symptom"`.
+#' @param symptom_val The value to set for symptom status. Defaults to `0`.
+#' @export
+update_ids_for_ltfu <- function(
+  dat,
+  at,
+  ids,
+  tx_success_attr = "tx_success",
+  tx_success_val = 0,
+  ltfu_attr = "ltfu",
+  ltfu_val = 1,
+  tx_return_day_attr = "tx_return_day",
+  tx_return_day_val = NA,
+  symptom_attr = "sympt",
+  symptom_val = 0
+) {
+  if (length(ids) > 0) {
+    tx_success <- get_attr(dat, tx_success_attr)
+    tx_success[ids] <- tx_success_val
+    dat <- set_attr(dat, tx_success_attr, tx_success)
+
+    ltfu <- get_attr(dat, ltfu_attr)
+    ltfu[ids] <- ltfu_val
+    dat <- set_attr(dat, ltfu_attr, ltfu)
+
+    tx_return_day <- get_attr(dat, tx_return_day_attr)
+    tx_return_day[ids] <- tx_return_day_val
+    dat <- set_attr(dat, tx_return_day_attr, tx_return_day)
+
+    symptom <- get_attr(dat, symptom_attr)
+    symptom[ids] <- symptom_val
+    dat <- set_attr(dat, symptom_attr, symptom)
+  }
+
+  # Return
+  dat
+}
+
 
 #' @rdname clinical_helpers
 #' @description Updates the antimicrobial resistance (AMR) status for the specified individuals.
@@ -326,6 +394,15 @@ update_attrs_for_new_treatment <- function(
   dat
 }
 
+#' @rdname clinical_helpers
+#' @description Evaluates the outcomes of a specified treatment for a set of individuals, determining clinical and microbiologic success.
+#' @param dat The simulation data object.
+#' @param at The current time step in the simulation.
+#' @param ids The IDs of the individuals receiving the treatment.
+#' @param which_tx The type of treatment being administered.
+#' @param acceptable_tx_values A vector of acceptable treatment types. Defaults to `c("doxy", "moxi", "az", "lastline")`.
+#' @importFrom stringr str_sub
+#' @export
 assess_treatment_outcomes <- function(
   dat,
   at,
@@ -338,47 +415,109 @@ assess_treatment_outcomes <- function(
   }
 
   if (length(ids) > 0) {
-    # get relevant parameters for the specified treatments
-    tx_success_prob <- get_param(dat, paste0("p_", which_tx, "_success"))
-    mean_days_to_clinic_visit <- get_param(dat, "mean_days_to_clinic_visit")
+    if (which_tx %in% c("moxi", "az")) {
+      # Get relevant AMR-specific parameters for the specified treatments
+      tx_clinical_success_prob_amr_pos <- get_param(
+        dat,
+        paste0("p_", which_tx, "_clinical_success_amr_pos")
+      )
+      tx_clinical_success_prob_amr_neg <- get_param(
+        dat,
+        paste0("p_", which_tx, "_clinical_success_amr_neg")
+      )
+      tx_micro_success_prob_amr_pos <- get_param(
+        dat,
+        paste0("p_", which_tx, "_micro_success_amr_pos")
+      )
+      tx_micro_success_prob_amr_neg <- get_param(
+        dat,
+        paste0("p_", which_tx, "_micro_success_amr_neg")
+      )
 
-    # Determine which individuals succeed or fail the current treatment
-    ids_tx_success <- get_successful_ids_binom(ids, tx_success_prob)
-    ids_tx_failure <- setdiff(ids, ids_tx_success)
+      # Get AMR status attribute
+      amr_var <- switch(which_tx, moxi = "amr_q", az = "amr_m")
+      amr_status <- get_attr(dat, amr_var)
 
-    # Flag treatment outcomes for successful and failed treatments
-    dat <- flag_ids_for_recovery(dat, at, ids_tx_success)
-    dat <- flag_ids_for_treatment_failure(dat, at, ids_tx_failure)
-
-    # Update AMR status for those with treatment failure if applicable
-    if (which_tx == "moxi" && length(ids_tx_failure) > 0) {
-      dat <- update_amr_status(dat, at, ids_tx_failure, "amr_q")
-    } else if (which_tx == "az" && length(ids_tx_failure) > 0) {
-      dat <- update_amr_status(dat, at, ids_tx_failure, "amr_m")
-    }
-
-    # Calculate return day for those who failed the current treatment
-    # (those who fail the lastline treatment are considered loss-to-follow-up and not given a return date)
-    if (length(ids_tx_failure) > 0) {
-      if (which_tx == "lastline") {
-        # Those who fail the lastline treatment are considered loss-to-follow-up and not given a return date
-        tx_return_day <- get_attr(dat, "tx_return_day")
-        ltfu <- get_attr(dat, "ltfu")
-        tx_return_day[ids_tx_failure] <- NA
-        ltfu[ids_tx_failure] <- 1
-        dat <- set_attr(dat, "ltfu", ltfu)
-        dat <- set_attr(dat, "tx_return_day", tx_return_day)
-      } else if (which_tx != "lastline") {
-        dat <- set_event_time(
-          dat,
-          at,
-          ids_tx_failure,
-          "tx_return_day",
-          mean_days_to_clinic_visit
+      # Determine which individuals have infections resoloved clinically (symptom resolution)
+      ids_clinical_tx_success <- get_successful_ids_binom(
+        ids,
+        ifelse(
+          amr_status[ids] == 1,
+          tx_clinical_success_prob_amr_pos,
+          tx_clinical_success_prob_amr_neg
         )
-      }
+      )
+
+      # Those who clinically fail treatment move to next
+      ids_tx_next_treatment <- setdiff(ids, ids_clinical_tx_success)
+
+      # Among those who had symptoms resolved by treatment, determine who achieved microbiologic cure
+      ids_tx_full_success <- get_successful_ids_binom(
+        ids_clinical_tx_success,
+        ifelse(
+          amr_status[ids_clinical_tx_success] == 1,
+          tx_micro_success_prob_amr_pos,
+          tx_micro_success_prob_amr_neg
+        )
+      )
+
+      # Those who achieved clinical success but failed microbiologic cure are considered lost to follow-up
+      ids_tx_ltfu <- setdiff(ids_clinical_tx_success, ids_tx_full_success)
+    } else {
+      # get relevant parameters for the specified treatments
+      tx_clinical_success_prob <- get_param(
+        dat,
+        paste0("p_", which_tx, "_clinical_success")
+      )
+      tx_micro_success_prob <- get_param(
+        dat,
+        paste0("p_", which_tx, "_micro_success")
+      )
+
+      # Determine which individuals have infections resoloved clinically (symptom resolution)
+      ids_clinical_tx_success <- get_successful_ids_binom(
+        ids,
+        tx_clinical_success_prob
+      )
+
+      # Those who clinically fail treatment move to next
+      ids_tx_next_treatment <- setdiff(ids, ids_clinical_tx_success)
+
+      # Among those who had symptoms resolved by treatment, determine who achieved microbiologic cure
+      ids_tx_full_success <- get_successful_ids_binom(
+        ids_clinical_tx_success,
+        tx_micro_success_prob
+      )
+
+      # Those who achieved clinical success but failed microbiologic cure are considered lost to follow-up
+      ids_tx_ltfu <- setdiff(ids_clinical_tx_success, ids_tx_full_success)
     }
+
+    # Double check all ids have an assigned outcome
+    ids_unassigned <- setdiff(
+      ids,
+      c(ids_tx_next_treatment, ids_tx_ltfu, ids_tx_full_success)
+    )
+    if (length(ids_unassigned) > 0) {
+      warning(
+        "Some ids have unassigned treatment outcomes at step ",
+        at,
+        ": ",
+        paste(ids_unassigned, collapse = ", ")
+      )
+    }
+
+    # Update treatment outcomes
+    dat <- update_ids_for_recovery(dat, at, ids_tx_full_success)
+    dat <- update_ids_for_ltfu(dat, at, ids_tx_ltfu)
+    dat <- update_ids_for_next_treatment(
+      dat,
+      at,
+      ids_tx_next_treatment,
+      which_tx
+    )
   }
+
   # Return dat object
   dat
 }

@@ -194,6 +194,12 @@ init_mgen_status <- function(dat) {
 
   rec_time[ids_inf] <- 1 + rec_time_vec
 
+  # Set AMR attributes for initially infected nodes
+  amr_m <- rep(NA, num)
+  amr_q <- rep(NA, num)
+  amr_m[ids_inf] <- 0
+  amr_q[ids_inf] <- 0
+
   # Set attrs
   dat <- set_attr(dat, "status", status)
   dat <- set_attr(dat, "inf_time", inf_time)
@@ -202,8 +208,8 @@ init_mgen_status <- function(dat) {
   dat <- set_attr(dat, "ei_time", ei_time)
   # THESE WILL NEED TO Be assigned for infected nodes ONCE AMR STATUS INCLUDED IN INITIALIZATION
   # initialize resistance status attributes (0 = susceptible, 1 = resistant, NA = not infected)
-  dat <- set_attr(dat, "amr_q", rep(NA, num))
-  dat <- set_attr(dat, "amr_m", rep(NA, num))
+  dat <- set_attr(dat, "amr_q", amr_q)
+  dat <- set_attr(dat, "amr_m", amr_m)
   dat <- set_attr(dat, "curr_tx", rep(NA, num))
   dat <- set_attr(dat, "tx_end_day", rep(NA, num))
   dat <- set_attr(dat, "tx_success", rep(NA, num))
