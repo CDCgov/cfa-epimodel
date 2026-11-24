@@ -115,6 +115,7 @@ mod_arrivals_mgen <- function(dat, at) {
 
   ## Set up for new arrivals
   nArrivals <- 0
+  arrival_inf_ids <- NULL
 
   if (!aType %in% c("rate", "departures")) {
     stop("Arrival Type must be either 'rate' or 'departures'")
@@ -195,19 +196,28 @@ mod_arrivals_mgen <- function(dat, at) {
     ### Get ids of newly arrived nodes
 
     if (get_init(dat, "init_by_age_group_race")) {
-      for (i in race_values) {
-        entry_inf_probs_female <- c(
-          entry_inf_probs_female,
-          get_param(dat, paste0("prev_1_1419_", i))
-        )
-      }
+      epi_age_group_labels <- get_param(dat, "age_group_epi_labels")
+      agegroup <- epi_age_group_labels[entry_age_group_epi]
       entry_inf_probs_male <- NULL
+      entry_inf_probs_female <- NULL
+
       for (i in race_values) {
         entry_inf_probs_male <- c(
           entry_inf_probs_male,
-          get_param(dat, paste0("prev_0_1419_", i))
+          get_param(
+            dat,
+            paste0("prev_", female_values[1], "_", agegroup, "_", i)
+          )
+        )
+        entry_inf_probs_female <- c(
+          entry_inf_probs_female,
+          get_param(
+            dat,
+            paste0("prev_", female_values[2], "_", agegroup, "_", i)
+          )
         )
       }
+
       arrivalTimes <- get_attr(dat, "entrTime")
       ids_new_arrivals <- which(arrivalTimes == at)
       if (length(ids_new_arrivals) != nArrivals) {
@@ -240,6 +250,7 @@ mod_arrivals_mgen <- function(dat, at) {
 
   ## Summary statistics
   dat <- set_epi(dat, "a.flow", at, nArrivals)
+  dat <- set_epi(dat, "a.infs.flow", at, length(arrival_inf_ids))
 
   ## Return
   dat

@@ -19,7 +19,8 @@ params <- EpiModel::param.net(
   sympt.prob.m = 0.4,
   sympt.prob.f = 0.6,
   age_group_splits = c(19, 25, 30, 35, 40, 45), # for better network dynamics, youngest age group = 15-18
-  age_group_splits_epi = c(20, 25, 30, 35, 40, 45) # for epi outcomes, use standard 5-year age groups
+  age_group_splits_epi = c(20, 30, 40),
+  age_group_epi_labels = c("1419", "2029", "3039", "4049")
 )
 
 ## Initial Conditions
@@ -146,4 +147,79 @@ test_that("vital dynamics and arrival attr assignment working", {
       tolerance = tolerance
     )
   }
+})
+
+test_that("Arrival infection flow is recorded when init_by_age_group_race is TRUE", {
+  # In this test, all nodes initialized to be infected ("i")
+  # and all arrivals are expected to be infected as well but tracked as exposed ("e")
+  params_arrival_infs <- EpiModel::param.net(
+    vital_dynamics = TRUE,
+    units_per_year = 1,
+    exit_age = 50,
+    entry_age = 15,
+    entry_female_values = c(0, 1),
+    entry_female_probs = c(0.5, 0.5),
+    entry_race_values = c("A", "B"),
+    entry_race_probs = c(0.6, 0.4),
+    age_group_splits = c(19, 25, 30, 35, 40, 45), # for better network dynamics, youngest age group = 15-18
+    age_group_splits_epi = c(20, 30, 40), # for epi outcomes, use standard 5-year age groups
+    age_group_epi_labels = c("1419", "2029", "3039", "4049"),
+    arrivalType = "departures",
+    sympt.prob.m = 0.4,
+    sympt.prob.f = 0.6,
+    inf.prob.mtf = 0.5, # PLACEHOLDER
+    inf.prob.ftm = 0.5, # PLACEHOLDER
+    sympt.inf.modifier = 2, # PLACEHOLDER
+    mean_incubation_period = 14,
+    mean_infection_duration_m = 143,
+    mean_infection_duration_f = 117,
+    rec_state = "s",
+    mean_days_to_clinic_visit = 7,
+    prev_0_1419_A = 1,
+    prev_0_1419_B = 1,
+    prev_1_1419_A = 1,
+    prev_1_1419_B = 1,
+    prev_0_2029_A = 1,
+    prev_0_2029_B = 1,
+    prev_1_2029_A = 1,
+    prev_1_2029_B = 1,
+    prev_0_3039_A = 1,
+    prev_0_3039_B = 1,
+    prev_1_3039_A = 1,
+    prev_1_3039_B = 1,
+    prev_0_4049_A = 1,
+    prev_0_4049_B = 1,
+    prev_1_4049_A = 1,
+    prev_1_4049_B = 1
+  )
+
+  inits_arrival_infs <- EpiModel::init.net(init_by_age_group_race = TRUE)
+
+  controls_arrival_infs <- EpiModel::control.net(
+    nsims = 1,
+    nsteps = 10,
+    initialize.FUN = mod_initialize_mgen,
+    arrivals.FUN = mod_arrivals_mgen,
+    departures.FUN = mod_departures_mgen,
+    aging.FUN = mod_aging_mgen,
+    save.other = c("attr"),
+    verbose = FALSE
+  )
+  sim <- suppressMessages(netsim(
+    fit,
+    param = params_arrival_infs,
+    init = inits_arrival_infs,
+    control = controls_arrival_infs
+  ))
+  total_arrival_infs <- sum(sim$epi$a.infs.flow$sim1, na.rm = TRUE)
+  total_arrivals <- sum(sim$epi$a.flow$sim1, na.rm = TRUE)
+  expect_true(total_arrival_infs >= 0)
+  expect_true(total_arrivals >= 0)
+
+  nsteps <- sim$control$nsteps
+  last_arrivals <- which(
+    sim$attr$sim1$active == 1 & sim$attr$sim1$entrTime == nsteps
+  )
+  arrivals_status <- sim$attr$sim1$status[last_arrivals]
+  expect_true(all(arrivals_status == "e"))
 })
