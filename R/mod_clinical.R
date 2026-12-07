@@ -343,7 +343,7 @@ update_amr_status <- function(dat, at, ids, amr_attr, amr_present_val = 1) {
 
 #' @rdname clinical_helpers
 #' @description Updates the attributes for individuals receiving a new treatment, including current treatment, treatment end day, treatment success, and return day.
-#' @param treatment_type The type of treatment being administered. Should be one of `"doxy"`, `"moxi"`, `"az"`, or `"other"`.
+#' @param treatment_type The type of treatment being administered. Should be one of `"doxy"`, `"moxi"`, `"az"`, or `"lastline"`.
 #' @param curr_tx_attr The name of the attribute indicating the current treatment. Defaults to `"curr_tx"`.
 #' @param tx_end_day_attr The name of the attribute indicating the treatment end day. Defaults to `"tx_end_day"`.
 #' @param tx_success_attr The name of the attribute indicating treatment success. Defaults to `"tx_success"`.

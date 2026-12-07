@@ -19,7 +19,10 @@ Imports:
     tidyr,
     yaml,
     stats,
-    viridis
+    viridis,
+    scales,
+    stringr,
+    ggokabeito
 Suggests:
     testthat (>= 3.0.0),
     withr

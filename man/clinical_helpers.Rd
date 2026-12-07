@@ -96,7 +96,7 @@ flag_partners_for_treatment(dat, at, ids_doxy_elig)
 
 \item{amr_present_val}{The value to set for individuals with AMR. Defaults to \code{1}.}
 
-\item{treatment_type}{The type of treatment being administered. Should be one of \code{"doxy"}, \code{"moxi"}, \code{"az"}, or \code{"other"}.}
+\item{treatment_type}{The type of treatment being administered. Should be one of \code{"doxy"}, \code{"moxi"}, \code{"az"}, or \code{"lastline"}.}
 
 \item{curr_tx_attr}{The name of the attribute indicating the current treatment. Defaults to \code{"curr_tx"}.}
 
