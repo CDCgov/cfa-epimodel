@@ -37,7 +37,6 @@ controls_aging <- EpiModel::control.net(
 controls_all_vitals <- EpiModel::control.net(
   nsims = 1,
   nsteps = 100, # longer time to allow for aging out and new arrivals
-  #initialize.FUN = mod_initialize_mgen,
   arrivals.FUN = mod_arrivals_mgen,
   departures.FUN = mod_departures_mgen,
   aging.FUN = mod_aging_mgen,
@@ -171,10 +170,14 @@ test_that("Arrival infection flow is recorded when init_by_age_group_race is TRU
     inf.prob.ftm = 0.5, # PLACEHOLDER
     sympt.inf.modifier = 2, # PLACEHOLDER
     mean_incubation_period = 14,
-    mean_infection_duration_m = 143,
-    mean_infection_duration_f = 117,
+    mean.infection.duration.m = 143,
+    mean.infection.duration.f = 117,
+    mean_days_to_clinic_visit = c(3, 3),
+    # initial conditions for infection status
+    init_sympt_prob_f = 0.436, # based on NATSAL-3
+    init_sympt_prob_m = 0.056, # based on NATSAL-3
+    init.ltfu.prop = 0.8, # based on assumptions, placeholder
     rec_state = "s",
-    mean_days_to_clinic_visit = 7,
     prev_0_1419_A = 1,
     prev_0_1419_B = 1,
     prev_1_1419_A = 1,

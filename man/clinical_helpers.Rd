@@ -8,6 +8,7 @@
 \alias{update_amr_status}
 \alias{update_attrs_for_new_treatment}
 \alias{assess_treatment_outcomes}
+\alias{flag_partners_for_treatment}
 \title{Clinical Helper Functions for Treatment and AMR Management}
 \usage{
 update_ids_for_recovery(
@@ -63,6 +64,8 @@ assess_treatment_outcomes(
   which_tx,
   acceptable_tx_values = c("doxy", "moxi", "az", "lastline")
 )
+
+flag_partners_for_treatment(dat, at, ids_doxy_elig)
 }
 \arguments{
 \item{dat}{The simulation data object.}
@@ -100,6 +103,8 @@ assess_treatment_outcomes(
 \item{tx_end_day_attr}{The name of the attribute indicating the treatment end day. Defaults to \code{"tx_end_day"}.}
 
 \item{acceptable_tx_values}{A vector of acceptable treatment types. Defaults to \code{c("doxy", "moxi", "az", "lastline")}.}
+
+\item{ids_doxy_elig}{The IDs of individuals eligible for doxycycline treatment.}
 }
 \value{
 The updated \code{dat} object with modified attributes based on the specified event or treatment.
@@ -118,4 +123,6 @@ Updates the antimicrobial resistance (AMR) status for the specified individuals.
 Updates the attributes for individuals receiving a new treatment, including current treatment, treatment end day, treatment success, and return day.
 
 Evaluates the outcomes of a specified treatment for a set of individuals, determining clinical and microbiologic success.
+
+Flags main partners of individuals eligible for doxycycline treatment.
 }

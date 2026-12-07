@@ -234,7 +234,9 @@ mod_arrivals_mgen <- function(dat, at) {
       arrival_inf_ids <- ids_new_arrivals[
         stats::rbinom(nArrivals, 1, arrival_inf_probs) == 1
       ]
-      dat <- set_infection_attrs_mgen(dat, at, ids_new_e = arrival_inf_ids)
+      if (length(arrival_inf_ids) > 0) {
+        dat <- set_infection_attrs_mgen(dat, at, ids_new_e = arrival_inf_ids)
+      }
     }
 
     # Check that all attr vectors are now same length by pulling attr_list

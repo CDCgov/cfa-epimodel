@@ -17,6 +17,7 @@ mod_clinical_mgen <- function(dat, at) {
   female <- get_attr(dat, "female") # biological sex, where 1 = female and 0 = male
   status <- get_attr(dat, "status") # infection status (s = susceptible, i = infected, e = exposed)
   sympt <- get_attr(dat, "sympt") # symptom status (1 = symptomatic, 0 = asymptomatic)
+  contact <- get_attr(dat, "contact") # contact tracing status (1 = identified as contact, NA = not identified)
   amr_m <- get_attr(dat, "amr_m") # macrolide resistance status, where 0 = susceptible and 1 = resistant
   amr_q <- get_attr(dat, "amr_q") # quinolone resistance status, where 0 = susceptible and 1 = resistant
   curr_tx <- get_attr(dat, "curr_tx") # current treatment status (NA = no treatment, 1 = doxycycline, 2 = moxifloxacin, 3 = azithromycin, 4 = other)
@@ -63,11 +64,13 @@ mod_clinical_mgen <- function(dat, at) {
     ## first-line treatment (doxycycline)
     ids_doxy_elig <- which(
       active == 1 &
-        sympt == 1 &
-        status == "i" &
+        (sympt == 1 & status == "i" | contact == 1) &
         is.na(curr_tx) &
         tx_return_day == at
     )
+
+    # Flag main partners of individuals eligible for doxycycline treatment
+    dat <- flag_partners_for_treatment(dat, at, ids_doxy_elig)
 
     ## Update treatment status and day of treatment evaluation for those treated with doxycycline
     dat <- update_attrs_for_new_treatment(
@@ -87,8 +90,6 @@ mod_clinical_mgen <- function(dat, at) {
     ## Get ids of those treated with doxycycline who finish tx course today
     ids_doxy_eval <- which(
       active == 1 &
-        status == "i" &
-        sympt == 1 &
         curr_tx == 1 &
         tx_end_day == at
     )
@@ -99,8 +100,6 @@ mod_clinical_mgen <- function(dat, at) {
     ## Get ids of those with doxycycline failure returning to clinic
     ids_moxi_elig <- which(
       active == 1 &
-        sympt == 1 &
-        status == "i" &
         curr_tx == 1 & # doxy is current treatment
         tx_success == 0 & # failed doxy
         tx_return_day == at # only consider those who are due to return today
@@ -124,8 +123,6 @@ mod_clinical_mgen <- function(dat, at) {
     ## Get ids of those treated with moxifloxacin who finish tx course today
     ids_moxi_eval <- which(
       active == 1 &
-        status == "i" &
-        sympt == 1 &
         curr_tx == 2 &
         tx_end_day == at
     )
@@ -136,8 +133,6 @@ mod_clinical_mgen <- function(dat, at) {
     ##get ids of those with moxifloxacin failure returning to clinic
     ids_lastline_elig <- which(
       active == 1 &
-        sympt == 1 &
-        status == "i" &
         curr_tx == 2 & # moxi is current treatment
         tx_success == 0 & # failed moxi
         tx_return_day == at # only consider those who are due to return today
@@ -159,8 +154,6 @@ mod_clinical_mgen <- function(dat, at) {
     # Step 6 - Success/Failure of Last Line Treatment, Then Loss to Follow Up if Last Line Fails -----------------------------
     ids_lastline_eval <- which(
       active == 1 &
-        status == "i" &
-        sympt == 1 &
         curr_tx == 4 &
         tx_end_day == at
     )
@@ -268,15 +261,18 @@ update_ids_for_next_treatment <- function(
     }
 
     # Calculate return day for those who failed the current treatment
-    dat <- set_event_time(
-      dat,
-      at,
-      ids,
-      tx_return_day_attr,
-      get_param(dat, clinic_treatment_delay_param)
-    )
-  }
+    female <- get_attr(dat, "female")
+    mean_days_to_clinic_visit <- get_param(dat, clinic_treatment_delay_param)
+    n_days_to_clinic <- round(ifelse(
+      female[ids] == 1,
+      rexp(length(ids), rate = 1 / mean_days_to_clinic_visit[2]),
+      rexp(length(ids), rate = 1 / mean_days_to_clinic_visit[1])
+    ))
 
+    tx_return_day <- get_attr(dat, tx_return_day_attr)
+    tx_return_day[ids] <- at + n_days_to_clinic
+    dat <- set_attr(dat, tx_return_day_attr, tx_return_day)
+  }
   # Return
   dat
 }
@@ -520,4 +516,47 @@ assess_treatment_outcomes <- function(
 
   # Return dat object
   dat
+}
+
+#' @rdname clinical_helpers
+#' @description Flags main partners of individuals eligible for doxycycline treatment.
+#' @param ids_doxy_elig The IDs of individuals eligible for doxycycline treatment.
+#' @export
+flag_partners_for_treatment <- function(dat, at, ids_doxy_elig) {
+  contact <- get_attr(dat, "contact")
+  active <- get_attr(dat, "active")
+  status <- get_attr(dat, "status")
+  curr_tx <- get_attr(dat, "curr_tx")
+  tx_return_day <- get_attr(dat, "tx_return_day")
+  female <- get_attr(dat, "female")
+  mean_days_to_clinic_visit <- get_param(dat, "mean_days_to_clinic_visit")
+
+  partner_df <- get_partners(
+    dat,
+    ids_doxy_elig,
+    networks = 1,
+    truncate = 0,
+    only.active.nodes = TRUE
+  )
+  partner_ids <- get_posit_ids(dat, partner_df$partner)
+  partners_to_flag <- partner_ids[which(
+    active[partner_ids] == 1 &
+      status[partner_ids] %in% c("i", "e") &
+      is.na(curr_tx[partner_ids])
+  )]
+
+  contact[partners_to_flag] <- 1
+
+  n_days_to_clinic <- round(ifelse(
+    female[partners_to_flag] == 1,
+    rexp(length(partners_to_flag), rate = 1 / mean_days_to_clinic_visit[2]),
+    rexp(length(partners_to_flag), rate = 1 / mean_days_to_clinic_visit[1])
+  ))
+
+  tx_return_day[partners_to_flag] <- at + n_days_to_clinic
+
+  dat <- set_attr(dat, "contact", contact)
+  dat <- set_attr(dat, "tx_return_day", tx_return_day)
+
+  return(dat)
 }

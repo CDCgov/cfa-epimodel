@@ -14,10 +14,14 @@ params <- EpiModel::param.net(
   sympt.prob.m = 0.4,
   sympt.prob.f = 0.6,
   mean_incubation_period = 14,
-  mean_infection_duration_m = 143,
-  mean_infection_duration_f = 117,
+  mean.infection.duration.m = 143,
+  mean.infection.duration.f = 117,
+  mean_days_to_clinic_visit = c(3, 3),
+  # initial conditions for infection status
+  init_sympt_prob_f = 0.436, # based on NATSAL-3
+  init_sympt_prob_m = 0.056, # based on NATSAL-3
+  init.ltfu.prop = 0.8, # based on assumptions, placeholder
   rec_state = "s",
-  mean_days_to_clinic_visit = 7,
   prev_0_1419_A = 1,
   prev_0_1419_B = 1,
   prev_1_1419_A = 1,

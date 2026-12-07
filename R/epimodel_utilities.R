@@ -52,6 +52,14 @@ resimnet_updates_sti <- function(dat, at, network) {
 #' @return A vector of IDs or an empty integer vector.
 #' @export
 get_successful_ids_binom <- function(elig_ids, eval_prob) {
+  if (anyNA(eval_prob)) {
+    stop(
+      "eval_prob contains NA values at step ",
+      at,
+      ". Check that relevant attributes are not NA."
+    )
+  }
+
   l_elig_ids <- length(elig_ids)
   l_eval_prob <- length(eval_prob)
   if (length(elig_ids) > 0) {

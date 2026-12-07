@@ -241,8 +241,8 @@ set_infection_attrs_mgen <- function(
   sympt_prob_m <- get_param(dat, "sympt.prob.m")
   sympt_prob_f <- get_param(dat, "sympt.prob.f")
   mean_incubation_period <- get_param(dat, "mean_incubation_period")
-  mean_inf_dur_m <- get_param(dat, "mean_infection_duration_m")
-  mean_inf_dur_f <- get_param(dat, "mean_infection_duration_f")
+  mean_inf_dur_m <- get_param(dat, "mean.infection.duration.m")
+  mean_inf_dur_f <- get_param(dat, "mean.infection.duration.f")
   mean_days_to_clinic_visit <- get_param(dat, "mean_days_to_clinic_visit")
 
   n_new_e <- length(ids_new_e)
@@ -278,25 +278,25 @@ set_infection_attrs_mgen <- function(
     round(rexp(n_new_e, rate = 1 / mean_inf_dur_m))
   )
 
-  ## Calculate tx_return_day for symptomatic individuals
-  n_days_to_clinic_after_symptoms <- ceiling(rnorm(
-    length(sympt_ids),
-    mean = mean_days_to_clinic_visit,
-    sd = mean_days_to_clinic_visit / 2
-  ))
-
   ## Update sympt, ei_time, and rec_time attributes
   sympt[sympt_ids] <- 1
   sympt[asympt_ids] <- 0
   ei_time[ids_new_e] <- at + incubation_period
   rec_time[ids_new_e] <- at + incubation_period + inf_dur_vec
+
+  ## Calculate tx_return_day for symptomatic individuals
+  n_days_to_clinic_after_symptoms <- round(ifelse(
+    female[sympt_ids] == 1,
+    rexp(length(sympt_ids), rate = 1 / mean_days_to_clinic_visit[2]),
+    rexp(length(sympt_ids), rate = 1 / mean_days_to_clinic_visit[1])
+  ))
   tx_return_day[sympt_ids] <- ei_time[sympt_ids] +
     n_days_to_clinic_after_symptoms
 
   # Update AMR attributes for newly exposed nodes based on infectors
   if (is.null(ids_infectors)) {
-    amr_m[ids_new_e] <- NA
-    amr_q[ids_new_e] <- NA
+    amr_m[ids_new_e] <- 0
+    amr_q[ids_new_e] <- 0
   } else {
     amr_m[ids_new_e] <- amr_m[ids_infectors]
     amr_q[ids_new_e] <- amr_q[ids_infectors]

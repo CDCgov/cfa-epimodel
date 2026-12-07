@@ -102,8 +102,10 @@ init_mgen_status <- function(dat) {
   female <- get_attr(dat, "female")
   age <- floor(get_attr(dat, "age"))
   race <- get_attr(dat, "race")
-  mean_inf_dur_f <- get_param(dat, "mean_infection_duration_f")
-  mean_inf_dur_m <- get_param(dat, "mean_infection_duration_m")
+  mean_inf_dur_f <- get_param(dat, "mean.infection.duration.f")
+  mean_inf_dur_m <- get_param(dat, "mean.infection.duration.m")
+  init.ltfu.prop <- get_param(dat, "init.ltfu.prop")
+  mean_days_to_clinic_visit <- get_param(dat, "mean_days_to_clinic_visit")
 
   # Distribution of initial infections by demographic groups
   i_num <- 0
@@ -164,7 +166,10 @@ init_mgen_status <- function(dat) {
 
   # Defaults
   status <- rep("s", num)
-  inf_time <- sympt <- rec_time <- ei_time <- rep(NA, num)
+  inf_time <- sympt <- rec_time <- ei_time <- ltfu <- tx_return_day <- rep(
+    NA,
+    num
+  )
 
   # Assign initial infections based on above sampling
   ids_inf <- vec_infs
@@ -172,8 +177,8 @@ init_mgen_status <- function(dat) {
   inf_time[ids_inf] <- 1
 
   ## Assign Symptomatic status
-  sympt_prob_f <- get_param(dat, "sympt.prob.f")
-  sympt_prob_m <- get_param(dat, "sympt.prob.m")
+  sympt_prob_f <- get_param(dat, "init_sympt_prob_f")
+  sympt_prob_m <- get_param(dat, "init_sympt_prob_m")
 
   sympt_prob_vec <- ifelse(
     female[ids_inf] == 1,
@@ -186,13 +191,31 @@ init_mgen_status <- function(dat) {
   sympt[ids_asympt] <- 0
 
   # Set recovery time for infected nodes based on infection duration
-  rec_time_vec <- round(ifelse(
+  rec_time_vec <- ceiling(ifelse(
     female[ids_inf] == 1,
     rexp(i_num, rate = 1 / mean_inf_dur_f),
     rexp(i_num, rate = 1 / mean_inf_dur_m)
   ))
 
   rec_time[ids_inf] <- 1 + rec_time_vec
+
+  # Set LTFU and expected return day for symptomatic infected nodes
+  ids_ltfu <- get_successful_ids_binom(ids_sympt, init.ltfu.prop)
+  ltfu[ids_ltfu] <- 1
+  ids_returning_to_clinic <- setdiff(ids_sympt, ids_ltfu)
+
+  time_to_clinic_vec <- ifelse(
+    female[ids_returning_to_clinic] == 1,
+    rexp(
+      length(ids_returning_to_clinic),
+      rate = 1 / mean_days_to_clinic_visit[2]
+    ),
+    rexp(
+      length(ids_returning_to_clinic),
+      rate = 1 / mean_days_to_clinic_visit[1]
+    )
+  )
+  tx_return_day[ids_returning_to_clinic] <- 1 + ceiling(time_to_clinic_vec)
 
   # Set AMR attributes for initially infected nodes
   amr_m <- rep(NA, num)
@@ -210,11 +233,12 @@ init_mgen_status <- function(dat) {
   # initialize resistance status attributes (0 = susceptible, 1 = resistant, NA = not infected)
   dat <- set_attr(dat, "amr_q", amr_q)
   dat <- set_attr(dat, "amr_m", amr_m)
+  dat <- set_attr(dat, "tx_return_day", tx_return_day)
+  dat <- set_attr(dat, "ltfu", ltfu)
   dat <- set_attr(dat, "curr_tx", rep(NA, num))
   dat <- set_attr(dat, "tx_end_day", rep(NA, num))
   dat <- set_attr(dat, "tx_success", rep(NA, num))
-  dat <- set_attr(dat, "tx_return_day", rep(NA, num))
-  dat <- set_attr(dat, "ltfu", rep(NA, num))
+  dat <- set_attr(dat, "contact", rep(NA, num))
 
   # Optional, save dat object for testing
   saveout <- get_control(dat, "save_dat", override.null.error = TRUE)

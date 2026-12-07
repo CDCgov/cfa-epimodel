@@ -19,9 +19,13 @@ single_rate_params <- rate_per_group_params <-
     sympt.prob.f = 0.6,
     sympt.inf.modifier = 1,
     mean_incubation_period = 7,
-    mean_infection_duration_m = 150,
-    mean_infection_duration_f = 300,
-    mean_days_to_clinic_visit = 3
+    mean.infection.duration.m = 143,
+    mean.infection.duration.f = 117,
+    mean_days_to_clinic_visit = c(3, 3),
+    # initial conditions for infection status
+    init_sympt_prob_f = 0.436, # based on NATSAL-3
+    init_sympt_prob_m = 0.056, # based on NATSAL-3
+    init.ltfu.prop = 0.8 # based on assumptions, placeholder
   )
 
 ## Initial Conditions
@@ -117,9 +121,13 @@ only_mtf_params <- only_ftm_params <- list(
   sympt.prob.f = 0.6,
   sympt.inf.modifier = 1,
   mean_incubation_period = 7,
-  mean_infection_duration_m = 150,
-  mean_infection_duration_f = 300,
-  mean_days_to_clinic_visit = 3
+  mean.infection.duration.m = 143,
+  mean.infection.duration.f = 117,
+  mean_days_to_clinic_visit = c(3, 3),
+  # initial conditions for infection status
+  init_sympt_prob_f = 0.436, # based on NATSAL-3
+  init_sympt_prob_m = 0.056, # based on NATSAL-3
+  init.ltfu.prop = 0.8 # based on assumptions, placeholder
 )
 
 only_mtf_params$inf.prob.mtf <- 1
@@ -190,9 +198,13 @@ condom_no_trans_params <- condom_no_eff_params <-
       sympt.prob.f = 0.6,
       sympt.inf.modifier = 1,
       mean_incubation_period = 7,
-      mean_infection_duration_m = 150,
-      mean_infection_duration_f = 300,
-      mean_days_to_clinic_visit = 3
+      mean.infection.duration.m = 143,
+      mean.infection.duration.f = 117,
+      mean_days_to_clinic_visit = c(3, 3),
+      # initial conditions for infection status
+      init_sympt_prob_f = 0.436, # based on NATSAL-3
+      init_sympt_prob_m = 0.056, # based on NATSAL-3
+      init.ltfu.prop = 0.8 # based on assumptions, placeholder
     )
 
 ## Initial Conditions
@@ -311,9 +323,13 @@ sympt_mod_invalid_params <- sympt_mod_invalid_params2 <- list(
   sympt.prob.m = 0.4,
   sympt.prob.f = 0.6,
   mean_incubation_period = 7,
-  mean_infection_duration_m = 150,
-  mean_infection_duration_f = 300,
-  mean_days_to_clinic_visit = 3
+  mean.infection.duration.m = 143,
+  mean.infection.duration.f = 117,
+  mean_days_to_clinic_visit = c(3, 3),
+  # initial conditions for infection status
+  init_sympt_prob_f = 0.436, # based on NATSAL-3
+  init_sympt_prob_m = 0.056, # based on NATSAL-3
+  init.ltfu.prop = 0.8 # based on assumptions, placeholder
 )
 
 ## Initial Conditions
