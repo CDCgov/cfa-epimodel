@@ -56,11 +56,11 @@ mod_recovery_mgen <- function(dat, at) {
   n_recov <- n_recov_m <- n_recov_f <- 0
 
   # Identify eligible infected nodes for recovery
-  ids_recov <- which(active == 1 & status == "i" & rec_time == at)
+  ids_recov <- which(active == 1 & rec_time == at)
 
   if (clinical) {
     # If clinical module is included, add nodes with tx success
-    ids_recov_tx <- which(active == 1 & status == "i" & tx_success == 1)
+    ids_recov_tx <- which(active == 1 & tx_success == 1)
     ids_recov <- unique(c(ids_recov, ids_recov_tx))
   }
 
