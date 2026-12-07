@@ -13,7 +13,6 @@ calc_targets(
   diff = FALSE,
   inst_correct = FALSE,
   level = NULL,
-  attr_squared = FALSE,
   time_unit = "weeks"
 )
 }
@@ -38,9 +37,6 @@ Currently can only be in the form:
 cumulative reporting of one-time partnerships to daily or weekly counts}
 
 \item{level}{additional statification for nodecov target calculation function}
-
-\item{attr_squared}{for nodecov target calculation,
-should squared version of attribute be calculated? (usually, age)}
 
 \item{time_unit}{default = "weeks",
 the desired final time unit for inst reporting conversion}
