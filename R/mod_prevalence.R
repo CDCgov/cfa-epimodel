@@ -16,7 +16,7 @@ sti_prevalence <- function(dat, at) {
   # Filter attr list to active nodes
   l <- lapply(seq_along(attr_list), function(x) attr_list[[x]][active == 1])
   names(l) <- names(attr_list)
-  l$active <- l$infTime <- NULL
+  l$active <- l$inf_time <- NULL
   status <- l$status
 
   # Additional attributes for stratification

@@ -19,7 +19,7 @@ track_edges <- function(dat, at) {
   attr_list <- get_attr_list(dat)
   l <- lapply(seq_along(attr_list), function(x) attr_list[[x]][active == 1])
   names(l) <- names(attr_list)
-  l$active <- l$infTime <- NULL
+  l$active <- l$inf_time <- NULL
   deg_net_1 <- l$deg_main
   deg_net_2 <- l$deg_casual
   age <- floor(l$age)

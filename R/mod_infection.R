@@ -10,10 +10,6 @@
 #' @export
 
 mod_infection_mgen <- function(dat, at) {
-  # Notes
-  ## NEED TESTS FOR SYMPTOMATIC MODIFIERS
-  ## needs AMR tracker implementation (to add when AMR module is done)
-
   # Variables ---------------------------------------------------------------
 
   active <- get_attr(dat, "active")
@@ -110,11 +106,6 @@ mod_infection_mgen <- function(dat, at) {
 
     # If some discordant edges, then proceed
     if (NROW(del) > 0) {
-      #browser()
-      # Infection duration to at
-      del$inf_dur <- at - inf_time[del$inf]
-      del$inf_dur[del$inf_dur == 0] <- 1
-
       # Calculate transmission rates based on sex & symptom status
       del$sympt_modifier <-
         ifelse(
